@@ -20,8 +20,10 @@ Made for this project, under the project's own license: the deer sprites (`pets/
 pterodactyl sprites (`pets/pteranodon/`, `pets/pterodactyl/`), the T. rex, triceratops, stegosaurus, brachiosaurus and
 velociraptor sprites (`pets/t-rex/`, `pets/triceratops/`, `pets/stegosaurus/`, `pets/brachiosaurus/`, `pets/raptor/`),
 the unicorn sprites (`pets/unicorn/`, `pets/alicorn/`, `pets/unicorn-foal/`, `pets/rainbow-unicorn/`,
-`pets/starry-unicorn/`), the aurora colors (`aurora_*` files: recolors of the pets' own sprites, so the panda and Deno
-ones are derived from VS Code Pets art and keep its license), the food (`foods/`), the Snowy peak theme
+`pets/starry-unicorn/`), the squirrel, hamster, hedgehog, gecko, parrot and sky ray sprites (`pets/squirrel/`,
+`pets/hamster/`, `pets/hedgehog/`, `pets/gecko/`, `pets/parrot/`, `pets/sky-ray/`: original critters in the colors of
+handheld-game references, not any game's characters), the aurora colors (`aurora_*` files: recolors of the pets' own
+sprites, so the panda and Deno ones are derived from VS Code Pets art and keep its license), the food (`foods/`), the Snowy peak theme
 (`backgrounds/peak/`), the Autumn lake theme with its stepping stones (`backgrounds/lake/`), the Jurassic jungle and
 Volcano valley themes (`backgrounds/jungle/`, `backgrounds/volcano/`, generic prehistoric scenery, nothing from a film),
 the Classroom and Science class themes (`backgrounds/classroom/`, `backgrounds/science/`), and the Sunset farmhouse,

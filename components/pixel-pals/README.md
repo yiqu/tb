@@ -366,7 +366,7 @@ at random in it each time, so the pets never move in sync. "Sprite sizes" means 
 
 | Constant | What it changes | Value now |
 | --- | --- | --- |
-| `PIXEL_PALS_PET_IDS` | every kind of pet, in the order of the Spawn dialog's Pet dropdown | 37 kinds, the 8 dinosaurs first |
+| `PIXEL_PALS_PET_IDS` | every kind of pet, in the order of the Spawn dialog's Pet dropdown | 43 kinds, the 8 dinosaurs first |
 | `PIXEL_PALS_DEFAULT_PET_ID` | the pet a new person starts with (`PIXEL_PALS_DEFAULT_PETS` in the store) and the one Spawn starts on | `'brachiosaurus'` |
 | `PIXEL_PALS_SPEED` | the named walking speeds a kind's `speed` picks from, px per second | still `0`, verySlow `9`, slow `16`, normal `24`, fast `32`, veryFast `40` |
 | `PIXEL_PALS_COLOR_LABELS` | how each color name from the file names shows in the Color dropdown | e.g. `sky: 'Sky blue'` |
