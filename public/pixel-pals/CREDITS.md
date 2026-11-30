@@ -28,6 +28,9 @@ the Classroom and Science class themes (`backgrounds/classroom/`, `backgrounds/s
 Sunset ranch, Overgrown city, Misty cove, Karst peaks, Portal gate and Castle gate themes (`backgrounds/farmhouse/`,
 `backgrounds/ranch/`, `backgrounds/city/`, `backgrounds/cove/`, `backgrounds/karst/`, `backgrounds/portal/`,
 `backgrounds/gate/`: original pixel art painted from mood pictures, generic shapes, no logos, emblems or characters
-from any game). The Big panda and Little panda reuse the panda sprites at another size.
+from any game), and the Pine town, Lilac town, Harbor town, Cave pool, Old lab and Stone hall themes
+(`backgrounds/pinetown/`, `backgrounds/lilac/`, `backgrounds/harbor/`, `backgrounds/cavepool/`, `backgrounds/lab/`,
+`backgrounds/hall/`: original art in the style of handheld-console towns, with generic townsfolk and the cave's own
+little red critter, no maps, characters or text from any game). The Big panda and Little panda reuse the panda sprites at another size.
 
 Left out on purpose: the cat (its artist asked that it is not redistributed) and Totoro (a Studio Ghibli character).
