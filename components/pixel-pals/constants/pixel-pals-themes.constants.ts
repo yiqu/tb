@@ -34,6 +34,12 @@ export const PIXEL_PALS_THEME_IDS = [
   'karst',
   'portal',
   'gate',
+  'pinetown',
+  'lilac',
+  'harbor',
+  'cavepool',
+  'lab',
+  'hall',
 ] as const;
 
 export type PixelPalsThemeId = (typeof PIXEL_PALS_THEME_IDS)[number];
@@ -279,5 +285,69 @@ export const PIXEL_PALS_THEMES: Record<PixelPalsThemeId, PixelPalsThemeDefinitio
     backgroundLayers: [BACKGROUND_LAYER],
     foregroundLayers: [],
     particles: { effect: 'fog', defaultLevel: 0 },
+  },
+  pinetown: {
+    id: 'pinetown',
+    label: 'Pine town',
+    unlocked: true,
+    // the dotted dirt path
+    floorPx: 8,
+    fillColor: { light: '#78bff0', dark: '#0c1430' },
+    backgroundLayers: [BACKGROUND_LAYER],
+    foregroundLayers: [],
+    particles: { effect: 'leaves', defaultLevel: 0 },
+  },
+  lilac: {
+    id: 'lilac',
+    label: 'Lilac town',
+    unlocked: true,
+    // the paved square
+    floorPx: 14,
+    fillColor: { light: '#e6cdf2', dark: '#12061e' },
+    backgroundLayers: [BACKGROUND_LAYER],
+    foregroundLayers: [],
+    particles: { effect: 'fog', defaultLevel: 0 },
+  },
+  harbor: {
+    id: 'harbor',
+    label: 'Harbor town',
+    unlocked: true,
+    // the sandy walk
+    floorPx: 10,
+    fillColor: { light: '#9cb8f0', dark: '#0c1030' },
+    backgroundLayers: [BACKGROUND_LAYER],
+    foregroundLayers: [],
+    particles: { effect: 'rain', defaultLevel: 0 },
+  },
+  cavepool: {
+    id: 'cavepool',
+    label: 'Cave pool',
+    unlocked: true,
+    // the stone floor in front of the pool
+    floorPx: 10,
+    fillColor: { light: '#1a121c', dark: '#0a060c' },
+    backgroundLayers: [BACKGROUND_LAYER],
+    foregroundLayers: [],
+    particles: { effect: 'debris', defaultLevel: 0 },
+  },
+  lab: {
+    id: 'lab',
+    label: 'Old lab',
+    unlocked: true,
+    // the plank floor
+    floorPx: 16,
+    fillColor: { light: '#f8f8f4', dark: '#3a3648' },
+    backgroundLayers: [BACKGROUND_LAYER],
+    foregroundLayers: [],
+  },
+  hall: {
+    id: 'hall',
+    label: 'Stone hall',
+    unlocked: true,
+    // the striped floor
+    floorPx: 16,
+    fillColor: { light: '#8e8ed4', dark: '#3a3a6e' },
+    backgroundLayers: [BACKGROUND_LAYER],
+    foregroundLayers: [],
   },
 };
