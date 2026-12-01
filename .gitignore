@@ -44,6 +44,6 @@ next-env.d.ts
 /app/generated/prisma
 
 # agent and skills
-.agents/
-.claude/
-.cursor/
+# .agents/
+# .claude/
+# .cursor/
