@@ -195,15 +195,17 @@
   }
 }
 
-/* Alternating (striped) table rows. Sits between the card and the muted table header, so the header still reads as a header */
+/* Alternating (striped) table rows. Sits between the card and the muted table header, so the header still reads as a header.
+   Row hover is a light teal so it never reads as a stripe. Rows switch color instantly (no transition) so every cell,
+   including the sticky first column that paints its own background, changes on the same frame. */
 @layer table-rows {
   :root {
     --table-row-stripe: oklch(0.955 0.005 85);
-    --table-row-hover: oklch(0.93 0.007 84);
+    --table-row-hover: oklch(0.93 0.04 190);
   }
   .dark {
     --table-row-stripe: oklch(0.36 0.004 59);
-    --table-row-hover: oklch(0.4 0.005 59);
+    --table-row-hover: oklch(0.38 0.05 192);
   }
 }
 
