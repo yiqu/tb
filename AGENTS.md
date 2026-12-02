@@ -19,6 +19,7 @@ Read the relevant guide in `node_modules/next/dist/docs/`
 - Prefer `interface` over `type` for object shapes
 - Use `const` by default, `let` only when reassignment is needed
 - Avoid enums, use `as const` objects instead
+- Do not use useEffect hook unless absolutely necessary, always try to find other solutions to avoid useEffect first.
 
 ## Mongo Queries
 
