@@ -3,10 +3,9 @@
 import z from 'zod';
 import toast from 'react-hot-toast';
 import { useQueryState } from 'nuqs';
-import { useRouter } from 'next/navigation';
 import confetti from 'canvas-confetti';
 import { useForm } from 'react-hook-form';
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useState, useEffect, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -25,7 +24,8 @@ export default function EditBillDialogFormWrapper({ children, billDue }: { child
     scroll: false,
   });
   const queryClient = useQueryClient();
-  const router = useRouter();
+  const [isActionPending, startActionTransition] = useTransition();
+  const [closeWhenSettled, setCloseWhenSettled] = useState<boolean>(false);
   const billCost: number = billDue.cost === null ? billDue.subscription.cost : billDue.cost;
 
   const methods = useForm<z.infer<typeof billEditableSchema>>({
@@ -59,7 +59,25 @@ export default function EditBillDialogFormWrapper({ children, billDue }: { child
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [billDue.updatedAt]);
 
-  const onSubmit = async (data: z.infer<typeof billEditableSchema>) => {
+  /**
+   * Close the dialog only after the action's transition has settled. The action's response carries the
+   * re-rendered page from the same server that saved the bill. Closing earlier changes the URL, which
+   * Next.js treats as a navigation that drops that re-render, and a follow-up router.refresh() can land
+   * on another server instance in production whose cache has not seen the change yet.
+   */
+  useEffect(() => {
+    if (!closeWhenSettled || isActionPending) {
+      return;
+    }
+
+    setCloseWhenSettled(false);
+    setEditBillId(null, {
+      history: 'replace',
+      scroll: false,
+    });
+  }, [closeWhenSettled, isActionPending, setEditBillId]);
+
+  const onSubmit = (data: z.infer<typeof billEditableSchema>) => {
     if (!methods.formState.isDirty) {
       return;
     }
@@ -71,7 +89,18 @@ export default function EditBillDialogFormWrapper({ children, billDue }: { child
       submitButton.disabled = true;
     }
 
-    toast.promise(updateBillDue(billDue.id, data), {
+    // run the action in a transition so isActionPending stays true until the re-rendered page is committed
+    startActionTransition(async () => {
+      const updateBillDuePromise: Promise<BillDueWithSubscription> = updateBillDue(billDue.id, data);
+      showUpdateBillDueToast(updateBillDuePromise, submitButton);
+      await updateBillDuePromise.catch(() => {
+        return null;
+      });
+    });
+  };
+
+  const showUpdateBillDueToast = (updateBillDuePromise: Promise<BillDueWithSubscription>, submitButton: HTMLButtonElement | null) => {
+    toast.promise(updateBillDuePromise, {
       loading: 'Updating bill...',
       success: (res: BillDueWithSubscription) => {
         methods.reset({
@@ -99,15 +128,7 @@ export default function EditBillDialogFormWrapper({ children, billDue }: { child
         });
 
         setBillDueIdBeingEdited(billDue.id, true);
-        // Closing the dialog changes the URL, which Next.js treats as a navigation and uses to
-        // discard the action's still-pending re-render of the page. Refresh once the URL has
-        // settled so the revalidated data shows up without a hard reload.
-        setEditBillId(null, {
-          history: 'replace',
-          scroll: false,
-        }).then(() => {
-          router.refresh();
-        });
+        setCloseWhenSettled(true);
 
         return `Updated ${res.subscription.name}'s bill.`;
       },

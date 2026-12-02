@@ -2,8 +2,7 @@
 
 import z from 'zod';
 import { DateTime } from 'luxon';
-import { ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { ReactNode, useState, useEffect, useTransition } from 'react';
 import toast from 'react-hot-toast';
 import { useQueryState } from 'nuqs';
 import confetti from 'canvas-confetti';
@@ -27,7 +26,8 @@ export default function AddNewBillDueDialogContentFormWrapper({
   subscriptionId: string;
   subscription: SubscriptionWithBillDues;
 }) {
-  const router = useRouter();
+  const [isActionPending, startActionTransition] = useTransition();
+  const [closeWhenSettled, setCloseWhenSettled] = useState<boolean>(false);
   const { setSubscriptionIdBeingEdited } = useSubscriptionStoreActions();
   const [, setAddBillDueSubscriptionId] = useQueryState('addBillDueSubscriptionId', {
     scroll: false,
@@ -50,10 +50,40 @@ export default function AddNewBillDueDialogContentFormWrapper({
     shouldFocusError: true,
   });
 
-  const onSubmit = async (data: z.infer<typeof billAddableSchema>) => {
+  /**
+   * Close the dialog only after the action's transition has settled. The action's response carries the
+   * re-rendered page from the same server that wrote the bill. Closing earlier changes the URL, which
+   * Next.js treats as a navigation that drops that re-render, and a follow-up router.refresh() can land
+   * on another server instance in production whose cache has not seen the new bill yet.
+   */
+  useEffect(() => {
+    if (!closeWhenSettled || isActionPending) {
+      return;
+    }
+
+    setCloseWhenSettled(false);
+    setAddBillDueSubscriptionId(null, {
+      history: 'replace',
+      scroll: false,
+    });
+  }, [closeWhenSettled, isActionPending, setAddBillDueSubscriptionId]);
+
+  const onSubmit = (data: z.infer<typeof billAddableSchema>) => {
     setSubscriptionIdBeingEdited(subscriptionId);
     toast.remove();
-    toast.promise(addBillDue(subscriptionId, data), {
+
+    // run the action in a transition so isActionPending stays true until the re-rendered page is committed
+    startActionTransition(async () => {
+      const addBillDuePromise: Promise<BillDueWithSubscription> = addBillDue(subscriptionId, data);
+      showAddBillDueToast(addBillDuePromise, data);
+      await addBillDuePromise.catch(() => {
+        return null;
+      });
+    });
+  };
+
+  const showAddBillDueToast = (addBillDuePromise: Promise<BillDueWithSubscription>, data: z.infer<typeof billAddableSchema>) => {
+    toast.promise(addBillDuePromise, {
       loading: 'Adding bill due...',
       success: (res: BillDueWithSubscription) => {
         confetti({
@@ -74,22 +104,14 @@ export default function AddNewBillDueDialogContentFormWrapper({
             consecutiveAdd: data.consecutiveAdd,
           });
         } else {
-          // Closing the dialog changes the URL, which Next.js treats as a navigation and uses to
-          // discard the action's still-pending re-render of the page. Refresh once the URL has
-          // settled so the revalidated bills show up without a hard reload.
-          setAddBillDueSubscriptionId(null, {
-            history: 'replace',
-            scroll: false,
-          }).then(() => {
-            router.refresh();
-          });
+          setCloseWhenSettled(true);
         }
 
         setSubscriptionIdBeingEdited(subscriptionId, true);
         return `Added new bill due for ${res.subscription.name}.`;
       },
       error: (error: Error) => {
-        (setSubscriptionIdBeingEdited(subscriptionId), true);
+        setSubscriptionIdBeingEdited(subscriptionId, true);
         return `Failed to add bill due. ${error.message}`;
       },
     });
