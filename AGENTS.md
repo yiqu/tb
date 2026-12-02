@@ -20,6 +20,7 @@ Read the relevant guide in `node_modules/next/dist/docs/`
 - Use `const` by default, `let` only when reassignment is needed
 - Avoid enums, use `as const` objects instead
 - Do not use useEffect hook unless absolutely necessary, always try to find other solutions to avoid useEffect first.
+- If a hook is used, always make a hook to wrap it with a meaningful name and comments.
 
 ## Mongo Queries
 
@@ -52,19 +53,6 @@ Read the relevant guide in `node_modules/next/dist/docs/`
 - Prefer to use the Luxon library for date related things.
 - Manually set timezones to EST timezones when working with time.
 
-## Architecture
-
-- `/app/(base)` — main application
-- `/components` — Shared reusable components
-- `/components/ui` — Shared shadcn components
-- `/constants` — constants for app wide
-- `/hooks` — app hooks
-- `/lib` — app utils files
-- `/models` - app typescript types
-- `/nuqs-parsers` - nuqs parsers
-- `/prisma` - prisma schema
-- `/store` - Zustand stores
-- `/validators` - react hook forms validators
 
 ## Formatting
 
