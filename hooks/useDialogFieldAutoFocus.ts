@@ -21,8 +21,17 @@ export default function useDialogFieldAutoFocus(enabled: boolean) {
       inputRef.current?.select();
     }, DIALOG_FIELD_AUTO_FOCUS_DELAY_MS);
 
+    // If the person clicks or presses a key before the delay ends, leave focus where they put it.
+    const cancelAutoFocus = () => {
+      window.clearTimeout(timer);
+    };
+    document.addEventListener('pointerdown', cancelAutoFocus, true);
+    document.addEventListener('keydown', cancelAutoFocus, true);
+
     return () => {
       window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', cancelAutoFocus, true);
+      document.removeEventListener('keydown', cancelAutoFocus, true);
     };
   }, [enabled]);
 
