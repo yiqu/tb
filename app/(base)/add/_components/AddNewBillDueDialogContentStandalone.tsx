@@ -14,6 +14,7 @@ import { getSubscriptionByIdQueryOptions } from '@/server/subscriptions/query/su
 import AddNewBillDueDialogFooter from './AddNewBillDueDialogFooter';
 import AddNewBillDueDialogContentCard from './AddNewBillDueDialogContentCard';
 import AddNewBillDueDialogContentFormWrapper from './AddNewBillDueDialogContentFormWrapper';
+import AddNewBillDueLastBillDuesCard from './last-bill-dues/AddNewBillDueLastBillDuesCard';
 
 export default function AddNewBillDueDialogContentStandalone({}: {
   searchParams: Promise<z.infer<typeof subscriptionSearchParamsSchema>>;
@@ -45,6 +46,7 @@ export default function AddNewBillDueDialogContentStandalone({}: {
   return (
     <AddNewBillDueDialogContentFormWrapper subscriptionId={ addBillDueSubscriptionId } subscription={ data } key={ addBillDueSubscriptionId }>
       <AddNewBillDueDialogContentCard subscription={ data } />
+      <AddNewBillDueLastBillDuesCard subscription={ data } />
       <AddNewBillDueDialogFooter />
     </AddNewBillDueDialogContentFormWrapper>
   );

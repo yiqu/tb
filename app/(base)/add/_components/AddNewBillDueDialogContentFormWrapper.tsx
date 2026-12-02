@@ -1,22 +1,23 @@
 'use client';
 
 import z from 'zod';
-import { DateTime } from 'luxon';
 import { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { useQueryState } from 'nuqs';
 import confetti from 'canvas-confetti';
 import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { Form } from '@/components/ui/form';
-import { EST_TIME_ZONE } from '@/lib/general.utils';
 import { addBillDue } from '@/server/bills/bills.server';
+import { getNextBillDueDate, getMostRecentBillDues } from '@/lib/bill-due-dates.utils';
 import { billAddableSchema } from '@/validators/bills/bill.schema';
 import { BillDueWithSubscription } from '@/models/bills/bills.model';
 import { SubscriptionWithBillDues } from '@/models/subscriptions/subscriptions.model';
 import { useSubscriptionStoreActions } from '@/store/subscriptions/subscriptions.store';
+import { getSubscriptionByIdQueryOptions } from '@/server/subscriptions/query/subscription.query';
 
 export default function AddNewBillDueDialogContentFormWrapper({
   children,
@@ -32,12 +33,14 @@ export default function AddNewBillDueDialogContentFormWrapper({
   const [, setAddBillDueSubscriptionId] = useQueryState('addBillDueSubscriptionId', {
     scroll: false,
   });
-  const currentDateLuxon = DateTime.now().setZone(EST_TIME_ZONE);
-  const currentDateLuxonMidDay12pm: string = currentDateLuxon.set({ hour: 12, minute: 0, second: 0, millisecond: 0 }).toMillis().toString();
+  const queryClient = useQueryClient();
+  // Prefill the due date one frequency period after the latest bill due, at the same time of day.
+  const latestBillDue: BillDueWithSubscription | undefined = getMostRecentBillDues(subscription?.billDues, 1)[0];
+  const defaultDueDate: string = getNextBillDueDate(latestBillDue?.dueDate, subscription?.billCycleDuration);
 
   const methods = useForm<z.infer<typeof billAddableSchema>>({
     defaultValues: {
-      dueDate: currentDateLuxonMidDay12pm,
+      dueDate: defaultDueDate,
       paid: false,
       reimbursed: false,
       cost: subscription?.cost ?? 0,
@@ -60,13 +63,15 @@ export default function AddNewBillDueDialogContentFormWrapper({
           particleCount: 80,
         });
 
+        // Refresh the subscription so the "Last 5 Bill Dues" card shows the new bill due.
+        queryClient.invalidateQueries({
+          queryKey: getSubscriptionByIdQueryOptions(subscriptionId).queryKey,
+        });
+
         if (data.consecutiveAdd) {
-          // get the next month's 1st day in luxon date
-          const dateLuxonFromData = DateTime.fromMillis(Number.parseInt(data.dueDate), { zone: EST_TIME_ZONE });
-          const nextMonthLuxon = dateLuxonFromData.plus({ month: 1 });
-          // reset the form with the next month's 1st day
+          // reset the form with the next due date, one frequency period after the one just added
           methods.reset({
-            dueDate: nextMonthLuxon.toMillis().toString(),
+            dueDate: getNextBillDueDate(data.dueDate, subscription?.billCycleDuration),
             paid: false,
             reimbursed: false,
             cost: data?.cost ?? 0,

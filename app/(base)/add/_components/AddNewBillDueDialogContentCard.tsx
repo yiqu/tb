@@ -17,7 +17,7 @@ export default function AddNewBillDueDialogContentCard({ subscription }: { subsc
           <AddBillSubscriptionName subscriptionName={ subscription.name } />
           <AddBillDueDate />
           <DisplayCardContentDivider />
-          <AddBillCurrency />
+          <AddBillCurrency autoFocus={ true } />
           <DisplayCardContentDivider />
           <AddBillIsPaid />
           <DisplayCardContentDivider />
