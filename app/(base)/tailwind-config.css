@@ -195,16 +195,17 @@
   }
 }
 
-/* Alternating (striped) table rows. Sits between the card and the muted table header, so the header still reads as a header.
-   Row hover is a light teal so it never reads as a stripe. Rows switch color instantly (no transition) so every cell,
-   including the sticky first column that paints its own background, changes on the same frame. */
+/* Alternating (striped) table rows. The stripe is derived from the active theme's card color, nudged toward a neutral
+   gray, so every vibe gets a subtle off-shade of its own row color (light gray on white, dark gray on black) instead of
+   one hard-coded tint. Row hover is a light teal so it never reads as a stripe. Rows switch color instantly (no
+   transition) so every cell, including the sticky first column that paints its own background, changes on the same frame. */
 @layer table-rows {
   :root {
-    --table-row-stripe: oklch(0.955 0.005 85);
+    --table-row-stripe: color-mix(in oklab, var(--card) 93%, oklch(0.5 0 0));
     --table-row-hover: oklch(0.93 0.04 190);
   }
   .dark {
-    --table-row-stripe: oklch(0.36 0.004 59);
+    --table-row-stripe: color-mix(in oklab, var(--card) 91%, oklch(0.75 0 0));
     --table-row-hover: oklch(0.38 0.05 192);
   }
 }
