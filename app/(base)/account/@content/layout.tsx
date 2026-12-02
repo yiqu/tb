@@ -22,7 +22,7 @@ export default function AccountContentLayout({ children }: AccountContentLayoutP
   return (
     <LayoutAutoGutter>
       <div className="h-full w-full">
-        <Grid container width="100%" spacing={ 4 }>
+        <Grid container spacing={ 4 } sx={ { width: '100%' } }>
           <Grid size={ { xs: 1, sm: 3 } }>
             <AccountLeftNav />
           </Grid>

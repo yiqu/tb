@@ -5,10 +5,11 @@ import toast from 'react-hot-toast';
 import { useQueryState } from 'nuqs';
 import confetti from 'canvas-confetti';
 import { useForm } from 'react-hook-form';
-import { ReactNode, useState, useEffect, useTransition } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 
+import useRunWhenTransitionSettles from '@/hooks/useRunWhenTransitionSettles';
 import { updateBillDue } from '@/server/bills/bills.server';
 import { useBillStoreActions } from '@/store/bills/bills.store';
 import { billEditableSchema } from '@/validators/bills/bill.schema';
@@ -24,8 +25,7 @@ export default function EditBillDialogFormWrapper({ children, billDue }: { child
     scroll: false,
   });
   const queryClient = useQueryClient();
-  const [isActionPending, startActionTransition] = useTransition();
-  const [closeWhenSettled, setCloseWhenSettled] = useState<boolean>(false);
+  const { startTransition, runWhenSettled } = useRunWhenTransitionSettles();
   const billCost: number = billDue.cost === null ? billDue.subscription.cost : billDue.cost;
 
   const methods = useForm<z.infer<typeof billEditableSchema>>({
@@ -59,24 +59,6 @@ export default function EditBillDialogFormWrapper({ children, billDue }: { child
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [billDue.updatedAt]);
 
-  /**
-   * Close the dialog only after the action's transition has settled. The action's response carries the
-   * re-rendered page from the same server that saved the bill. Closing earlier changes the URL, which
-   * Next.js treats as a navigation that drops that re-render, and a follow-up router.refresh() can land
-   * on another server instance in production whose cache has not seen the change yet.
-   */
-  useEffect(() => {
-    if (!closeWhenSettled || isActionPending) {
-      return;
-    }
-
-    setCloseWhenSettled(false);
-    setEditBillId(null, {
-      history: 'replace',
-      scroll: false,
-    });
-  }, [closeWhenSettled, isActionPending, setEditBillId]);
-
   const onSubmit = (data: z.infer<typeof billEditableSchema>) => {
     if (!methods.formState.isDirty) {
       return;
@@ -89,8 +71,8 @@ export default function EditBillDialogFormWrapper({ children, billDue }: { child
       submitButton.disabled = true;
     }
 
-    // run the action in a transition so isActionPending stays true until the re-rendered page is committed
-    startActionTransition(async () => {
+    // run the action in a transition so the dialog can wait for the action's re-render before closing
+    startTransition(async () => {
       const updateBillDuePromise: Promise<BillDueWithSubscription> = updateBillDue(billDue.id, data);
       showUpdateBillDueToast(updateBillDuePromise, submitButton);
       await updateBillDuePromise.catch(() => {
@@ -128,7 +110,13 @@ export default function EditBillDialogFormWrapper({ children, billDue }: { child
         });
 
         setBillDueIdBeingEdited(billDue.id, true);
-        setCloseWhenSettled(true);
+        // Close only after the action's re-render is on screen, so it shows the updated bill.
+        runWhenSettled(() => {
+          setEditBillId(null, {
+            history: 'replace',
+            scroll: false,
+          });
+        });
 
         return `Updated ${res.subscription.name}'s bill.`;
       },

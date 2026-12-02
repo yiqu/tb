@@ -13,6 +13,7 @@ import AddNewBillDueDialogFooter from './AddNewBillDueDialogFooter';
 import AddNewBillDueDialogWrapper from './AddNewBillDueDialogWrapper';
 import AddNewBillDueDialogContentCard from './AddNewBillDueDialogContentCard';
 import AddNewBillDueDialogContentFormWrapper from './AddNewBillDueDialogContentFormWrapper';
+import AddNewBillDueLastBillDuesCard from './last-bill-dues/AddNewBillDueLastBillDuesCard';
 
 export default function AddNewBillDueDialog({ subscriptionId }: { subscriptionId: string }) {
   const { data, isLoading, isError, error } = useQuery({
@@ -47,6 +48,7 @@ export default function AddNewBillDueDialog({ subscriptionId }: { subscriptionId
       <Suspense fallback={ <Loading /> }>
         <AddNewBillDueDialogContentFormWrapper subscriptionId={ subscriptionId } subscription={ data }>
           <AddNewBillDueDialogContentCard subscription={ data } />
+          <AddNewBillDueLastBillDuesCard subscription={ data } />
           <AddNewBillDueDialogFooter />
         </AddNewBillDueDialogContentFormWrapper>
       </Suspense>
