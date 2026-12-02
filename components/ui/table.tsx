@@ -36,7 +36,7 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={ cn(`
-        border-b transition-colors
+        border-b
         in-data-[table-h-borders=false]:border-b-0
         even:bg-table-row-stripe
         hover:bg-table-row-hover

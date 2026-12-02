@@ -15,7 +15,7 @@ export default function AddSubscriptionDialogContentCard() {
     <div className="overflow-y-auto">
       <DisplayCard>
         <CardContent className="flex w-full flex-col items-start justify-start gap-y-4">
-          <EditSubscriptionName />
+          <EditSubscriptionName autoFocus={ true } />
           <DisplayCardContentDivider />
           <EditSubscriptionCost />
           <DisplayCardContentDivider />

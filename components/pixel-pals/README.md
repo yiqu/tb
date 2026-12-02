@@ -57,8 +57,8 @@ Pass `className` to change its border or background (this app passes `border-sid
 - **Climbing**: a pet that walks into the left or right wall sometimes climbs it, hangs on, then drops down.
 - **Themes** (backgrounds): `PIXEL_PALS_THEMES` is the master list. Locked ones are listed with a lock and cannot be picked.
 - **Weather**: a background with `particles` gets a slider under the dropdown in Change theme, from Off to 100%:
-  snow (Winter, Snowy peak), falling leaves (Autumn, Autumn lake), gray debris (Portal gate), rain (Overgrown city,
-  Karst peaks) or fog (Misty cove, Castle gate). The slider sets how many particles there are, never their size: a
+  snow (Winter, Snowy peak), falling leaves (Autumn, Autumn lake, Pine town), gray debris (Portal gate, Cave pool),
+  rain (Overgrown city, Karst peaks, Harbor town) or fog (Misty cove, Castle gate, Lilac town). The slider sets how many particles there are, never their size: a
   flake, leaf or speck is 1 to 2 px and a raindrop a 1 px wide streak, so the art always shows through. Fog is the
   exception: each wisp is 22 to 44 px wide and 3 to 6 px tall, kept faint (30% opacity, 20% in dark). Every background
   starts at its `defaultLevel` (0, off); OK saves the level only when it was moved.
@@ -366,7 +366,7 @@ at random in it each time, so the pets never move in sync. "Sprite sizes" means 
 
 | Constant | What it changes | Value now |
 | --- | --- | --- |
-| `PIXEL_PALS_PET_IDS` | every kind of pet, in the order of the Spawn dialog's Pet dropdown | 37 kinds, the 8 dinosaurs first |
+| `PIXEL_PALS_PET_IDS` | every kind of pet, in the order of the Spawn dialog's Pet dropdown | 43 kinds, the 8 dinosaurs first |
 | `PIXEL_PALS_DEFAULT_PET_ID` | the pet a new person starts with (`PIXEL_PALS_DEFAULT_PETS` in the store) and the one Spawn starts on | `'brachiosaurus'` |
 | `PIXEL_PALS_SPEED` | the named walking speeds a kind's `speed` picks from, px per second | still `0`, verySlow `9`, slow `16`, normal `24`, fast `32`, veryFast `40` |
 | `PIXEL_PALS_COLOR_LABELS` | how each color name from the file names shows in the Color dropdown | e.g. `sky: 'Sky blue'` |
@@ -377,7 +377,7 @@ at random in it each time, so the pets never move in sync. "Sprite sizes" means 
 
 | Constant | What it changes | Value now |
 | --- | --- | --- |
-| `PIXEL_PALS_THEME_IDS` | every background, in the order of the Change theme dropdown | 21, `'none'` first |
+| `PIXEL_PALS_THEME_IDS` | every background, in the order of the Change theme dropdown | 27, `'none'` first |
 | `PIXEL_PALS_DEFAULT_THEME_ID` | the background a new person starts with | `'library'` |
 | `PIXEL_PALS_THEMES` | each background: `label`, `unlocked`, `floorPx` (ground height), `fillColor` (light, dark), its image layers, `islands` and `waterDepthPx` (the lake), and `particles` (its weather effect and where the slider starts) | e.g. winter: `particles: { effect: 'snow', defaultLevel: 0 }` |
 
