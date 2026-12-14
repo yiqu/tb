@@ -1,4 +1,5 @@
 import { drawCactus } from './sprites';
+import type { Season } from './game.constants';
 
 export type Theme = 'dark' | 'light';
 
@@ -9,11 +10,13 @@ function gradient(ctx: CanvasRenderingContext2D, top: number, bottom: number, ..
 }
 
 // Keep the sky and rock formations stable across frames and restarts.
-export function paintSky(ctx: CanvasRenderingContext2D, w: number, h: number, theme: Theme) {
+export function paintSky(ctx: CanvasRenderingContext2D, w: number, h: number, theme: Theme, season: Season) {
   const night = theme === 'dark';
+  const winter = season === 'Winter';
   const horizon = h * 0.7;
+  const twilight = { Fall: '#ff9674', Winter: '#c8eeff', Spring: '#f5aac1', Summer: '#ffca7f' }[season];
   ctx.fillStyle = night
-    ? gradient(ctx, 0, horizon, '#050920', '#0d1c42', '#222e60', '#674577', '#ff9674')
+    ? gradient(ctx, 0, horizon, '#050920', '#0d1c42', '#222e60', winter ? '#5277a8' : '#674577', twilight)
     : gradient(ctx, 0, horizon, '#69b9ea', '#b9e5fa', '#fff3cc');
   ctx.fillRect(0, 0, w, h);
 
@@ -73,7 +76,7 @@ export function paintSky(ctx: CanvasRenderingContext2D, w: number, h: number, th
 
   // Distant ridges, then the closer sandstone buttes and their sunlit faces.
   for (let layer = 0; layer < 2; layer++) {
-    ctx.fillStyle = night ? ['#70446b', '#49365f'][layer] : ['#df946f', '#c17558'][layer];
+    ctx.fillStyle = winter ? ['#e0f5ff', '#94b7d7'][layer] : night ? ['#70446b', '#49365f'][layer] : ['#df946f', '#c17558'][layer];
     ctx.beginPath();
     ctx.moveTo(0, h);
     for (let x = 0; x < w + 40; x += 8 + random() * 30) {
@@ -87,13 +90,17 @@ export function paintSky(ctx: CanvasRenderingContext2D, w: number, h: number, th
     ctx.save();
     ctx.translate(w * x, horizon);
     ctx.scale(Math.min(w, h * 1.9) * width, h * height);
-    ctx.fillStyle = gradient(ctx, -1, 0, ...(night ? ['#40294e', '#201e43'] : ['#bf6047', '#80425a']));
+    ctx.fillStyle = gradient(ctx, -1, 0, ...(winter ? ['#e0edff', '#728dbb'] : night ? ['#40294e', '#201e43'] : ['#bf6047', '#80425a']));
     ctx.fill(new Path2D('M -1 0 L -.46 -.32 -.34 -.5 -.3 -.82 -.22 -.84 -.2 -.98 .08 -1 .1 -.94 .18 -.94 .21 -.6 .27 -.54 .32 -.33 .55 -.18 1 0 Z'));
-    ctx.fillStyle = night ? '#bd606c66' : '#ffb87799';
+    ctx.fillStyle = winter ? '#6888bd' : night ? '#bd606c66' : '#ffb87799';
     ctx.fill(new Path2D('M .08 -1 L .1 -.94 .18 -.94 .21 -.6 .27 -.54 .32 -.33 .55 -.18 .22 -.31 .14 -.54 .12 -.83 .08 -.6 .04 -.68 Z'));
     ctx.fillRect(-0.2, -0.98, 0.28, 0.016);
     ctx.fillRect(-0.3, -0.8, 0.22, 0.012);
     ctx.fillRect(-0.32, -0.57, 0.42, 0.012);
+    if (winter) {
+      ctx.fillStyle = '#f9fdff';
+      ctx.fill(new Path2D('M -.31 -.78 L -.3 -.84 -.23 -.85 -.21 -1 .09 -1.02 .11 -.96 .19 -.96 .2 -.74 .09 -.85 .04 -.74 -.04 -.86 -.16 -.72 -.2 -.8 Z'));
+    }
     ctx.restore();
   }
   mesa(0.19, 0.15, 0.08);
@@ -103,12 +110,70 @@ export function paintSky(ctx: CanvasRenderingContext2D, w: number, h: number, th
   mesa(0.84, 0.215, 0.048);
 }
 
-export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, theme: Theme, time: number, depth: number) {
+export function drawSnow(ctx: CanvasRenderingContext2D, w: number, h: number, time: number) {
+  ctx.fillStyle = '#ffffffbf';
+  for (let i = 0; i < w / 5; i++) {
+    const size = 1 + i % 3;
+    const x = (i * 73 + time * 13 + 12 * Math.sin(time + i)) % w;
+    const y = (i * 139 + time * (28 + size * 17)) % h;
+    ctx.fillRect(x, y, size, size);
+  }
+}
+
+function tree(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, summer: boolean) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = '#332134';
+  ctx.fillRect(-0.045, -0.75, 0.09, 0.75);
+  ctx.fillStyle = summer ? '#0a493e' : '#236152';
+  ctx.fill(new Path2D('M -.37 -.28 V -.57 H -.24 V -.8 H -.14 V -.96 H .12 V -.87 H .25 V -.68 H .37 V -.35 H .22 V -.28 Z'));
+  ctx.fillStyle = summer ? '#2b9060' : '#60af6d';
+  ctx.fillRect(-0.25, -0.81, 0.32, 0.31);
+  ctx.fillRect(-0.38, -0.59, 0.21, 0.17);
+  ctx.fillStyle = summer ? '#96c954' : '#ffbdcf';
+  ctx.fillRect(-0.16, -0.97, 0.22, 0.14);
+  ctx.fillRect(-0.26, -0.73, 0.09, 0.08);
+  ctx.fillRect(0.14, -0.58, 0.09, 0.08);
+  ctx.restore();
+}
+
+function oasis(ctx: CanvasRenderingContext2D, w: number, h: number, time: number) {
+  ctx.save();
+  ctx.translate(w * 0.89, h * 0.835);
+  ctx.scale(w * 0.17, h * 0.058);
+  ctx.beginPath();
+  ctx.ellipse(0, -0.03, 1.04, 1.07, -0.1, 0, Math.PI * 2);
+  ctx.fillStyle = '#a4c671';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 1, 1, -0.1, 0, Math.PI * 2);
+  ctx.fillStyle = gradient(ctx, -1, 1, '#144b68', '#189697', '#8cf3cc');
+  ctx.fill();
+  ctx.clip();
+  ctx.fillStyle = '#d6fffca8';
+  for (let i = 0; i < 14; i++) {
+    const x = Math.sin(i * 31.7) * 0.8 + 0.12 * Math.sin(time * 2 + i);
+    ctx.fillRect(x, i / 7 - 1, 0.09 + i % 3 * 0.07, 0.025);
+  }
+  ctx.restore();
+}
+
+export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, theme: Theme, time: number, depth: number, season: Season) {
   const night = theme === 'dark';
+  const winter = season === 'Winter';
+  const summer = season === 'Summer';
+  const green = summer || season === 'Spring';
+  const dunes = {
+    Fall: night ? ['#85506a', '#573453', '#2a203e'] : ['#f5bd86', '#eb996a', '#cd7050'],
+    Winter: ['#c3dbf5', '#acc6e3', '#e1f2ff'],
+    Spring: ['#8bb473', '#4a956f', '#245951'],
+    Summer: ['#588f49', '#276944', '#163e3a'],
+  }[season];
   const floor = h * 0.875;
   for (let i = 0; i < 3; i++) {
     const y = h * (0.695 + i * 0.05 - depth * i * 0.032);
-    ctx.fillStyle = night ? ['#85506a', '#573453', '#2a203e'][i] : ['#f5bd86', '#eb996a', '#cd7050'][i];
+    ctx.fillStyle = dunes[i];
     ctx.beginPath();
     ctx.moveTo(0, h);
     for (let x = 0; x <= w + 12; x += 12) {
@@ -117,7 +182,14 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
     }
     ctx.lineTo(w, h);
     ctx.fill();
-    if (i === 1) {
+    if (i === 1 && green) {
+      const count = summer ? 23 : 12;
+      for (let j = 0; j < count; j++) {
+        const x = (((j + Math.sin(j * 7) * 0.4) / count - time * 0.031) % 1 + 1) % 1;
+        const height = Math.min(h, w) * (0.095 + 0.04 * Math.cos(j * 13.9));
+        tree(ctx, x * w, y + h * (0.04 - depth * 0.04), height, summer);
+      }
+    } else if (i === 1 && !winter) {
       for (const [position, height] of [[0.045, 0.098], [0.305, 0.056], [0.71, 0.079], [0.887, 0.124], [0.93, 0.052]]) {
         const x = ((position - time * 0.038) % 1 + 1) % 1;
         drawCactus(ctx, x * w, y + h * (0.033 - depth * 0.032), Math.min(h, w) * height, true);
@@ -126,13 +198,19 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
   }
 
   const top = floor - depth * h * 0.17;
-  ctx.fillStyle = gradient(ctx, top, h, ...(night ? ['#915466', '#432942', '#15152f'] : ['#ffcd8a', '#ed9b65', '#ffc591']));
+  const ground = {
+    Fall: night ? ['#915466', '#432942', '#15152f'] : ['#ffcd8a', '#ed9b65', '#ffc591'],
+    Winter: ['#ffffff', '#def0ff', '#98b9dd'],
+    Spring: ['#9aca75', '#3b835c', '#173949'],
+    Summer: ['#74bb4b', '#186246', '#0c343a'],
+  }[season];
+  ctx.fillStyle = gradient(ctx, top, h, ...ground);
   ctx.fillRect(0, top, w, h - top);
-  ctx.fillStyle = night ? '#f7ac88' : '#ffe4ad';
+  ctx.fillStyle = winter ? '#ffffff' : green ? '#c8f682' : night ? '#f7ac88' : '#ffe4ad';
   ctx.fillRect(0, top, w, 2);
   if (depth > 0) {
     ctx.globalAlpha = depth;
-    ctx.fillStyle = night ? '#eb9b7945' : '#ffe4ad77';
+    ctx.fillStyle = winter ? '#ffffffaa' : green ? '#d4e88a54' : night ? '#eb9b7945' : '#ffe4ad77';
     ctx.beginPath();
     ctx.moveTo(w * 0.7, top);
     ctx.lineTo(w * 0.34, h);
@@ -154,12 +232,12 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
       ctx.scale(size, size);
       ctx.fillStyle = '#28152f55';
       ctx.fillRect(-1.5, 0, 2.2, 0.18);
-      ctx.fillStyle = night ? '#32213c' : '#994f42';
+      ctx.fillStyle = winter ? '#7398bf' : green ? '#144439' : night ? '#32213c' : '#994f42';
       if (i % 3 === 0) {
         ctx.fill(new Path2D('M -.3 0 L -1 -.8 -.4 -.5 -.7 -1.4 -.1 -.7 0 -1.8 .2 -.6 .8 -1.3 .45 -.4 1 -.7 .3 0 Z'));
       } else {
         ctx.fill(new Path2D('M -1 0 L -.5 -.6 .3 -.7 .8 0 Z'));
-        ctx.fillStyle = night ? '#b06970' : '#ffb472';
+        ctx.fillStyle = winter ? '#ffffff' : green ? '#9cce72' : night ? '#b06970' : '#ffb472';
         ctx.fill(new Path2D('M .3 -.7 L .8 0 .2 -.2 -.5 -.6 Z'));
       }
       ctx.restore();
@@ -173,7 +251,8 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
     const offset = ((i * 0.371 - time * 0.31) % 1 + 1) % 1;
     const x = offset * (1 - depth) + depth * (0.7 + (i * 0.371 % 1 - 0.7) * surface * 2);
     const y = distance * (1 - depth) + surface * depth;
-    ctx.fillStyle = i % 3 ? '#ffd79c54' : '#35173166';
+    ctx.fillStyle = winter ? '#96b9df70' : i % 3 ? '#ffd79c54' : '#35173166';
     ctx.fillRect(x * w, top + (h - top) * y, 2 + y * (i % 17), 1 + y * 2);
   }
+  if (summer) oasis(ctx, w, h, time);
 }

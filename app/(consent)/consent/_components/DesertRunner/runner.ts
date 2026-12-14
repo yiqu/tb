@@ -1,22 +1,8 @@
-import { drawDesert, paintSky, type Theme } from './landscape';
+import { drawDesert, drawSnow, paintSky, type Theme } from './landscape';
 import { drawCactus, drawDinosaur } from './sprites';
 
-export interface RunStatus {
-  phase: 'ready' | 'running' | 'over';
-  score: number;
-}
-
-const jumpDuration = 0.96;
-
-function newRun() {
-  return {
-    time: 0,
-    jumpedAt: -jumpDuration,
-    turnAt: Infinity,
-    score: 0,
-    obstacles: [{ arrival: 1.55, height: 13, cleared: false }],
-  };
-}
+import { GAME, type Season } from './game.constants';
+import { Run, type RunStatus } from './game';
 
 export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (status: RunStatus) => void) {
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -24,62 +10,45 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
   const backdrop = sky.getContext('2d');
   if (!ctx || !backdrop) return;
 
-  let run = newRun();
+  let run = new Run();
+  let skySeason: Season | undefined;
+  let lastUpdate = 0;
   let phase: RunStatus['phase'] = 'ready';
   let frame = 0;
   let previous = 0;
   let w = 0;
   let h = 0;
   let pixel = 0;
-  onStatus({ phase, score: 0 });
+  onStatus(run.status(phase));
 
-  function jumpHeight() {
-    const progress = Math.min(1, (run.time - run.jumpedAt) / jumpDuration);
-    return 4 * progress * (1 - progress) * 31;
-  }
-
-  function advance(seconds: number) {
-    run.time += seconds;
-    const { time, obstacles } = run;
-    const last = obstacles[obstacles.length - 1];
-    if (last.arrival - time < 2.4) {
-      const interval = run.score < 3 ? 2.35 : 1.65 + Math.random() * 0.65;
-      obstacles.push({ arrival: last.arrival + interval, height: 14 + Math.random() * 5, cleared: false });
-    }
-    if (time - obstacles[0].arrival > 1.1) obstacles.shift();
-
-    const next = obstacles.find(cactus => !cactus.cleared);
-    if (!next) return;
-    const remaining = next.arrival - time;
-    // Ignore the tail and give narrow screens the same forgiving jump timing.
-    const overlap = Math.max(0.05, Math.min(0.16, (7 + next.height * 0.22) * pixel / (w * 0.31)));
-    if (Math.abs(remaining) <= overlap && jumpHeight() < next.height * 0.9) {
-      phase = 'over';
-      onStatus({ phase, score: run.score });
-    } else if (remaining < -overlap) {
-      next.cleared = true;
-      run.score++;
-      if (run.score === 3) run.turnAt = time;
-      onStatus({ phase, score: run.score });
-    }
+  function finish() {
+    if (phase !== 'running') return;
+    cancelAnimationFrame(frame);
+    phase = 'over';
+    onStatus(run.status(phase));
   }
 
   function draw(context: CanvasRenderingContext2D) {
-    if (!w || !h) return;
+    if (!w || !h || !backdrop) return;
+    if (skySeason !== run.season) {
+      skySeason = run.season;
+      paintSky(backdrop, w, h, theme, skySeason);
+    }
     const { time, obstacles } = run;
-    const turn = Math.min(1, Math.max(0, (time - run.turnAt) / 1.6));
+    const turn = Math.min(1, Math.max(0, (time - run.turnAt) / GAME.turnDuration));
     const depth = turn * turn * (3 - 2 * turn);
     const playerX = w * (0.18 + depth * 0.11);
     const floor = h * 0.875;
-    const lift = jumpHeight() * pixel;
+    const lift = run.lift * pixel;
+    const size = pixel * run.size;
     context.drawImage(sky, 0, 0, w, h);
-    drawDesert(context, w, h, theme, time, depth);
+    drawDesert(context, w, h, theme, run.distance, depth, run.season);
 
     // Project the same arrival times onto a receding trail as the camera turns.
     // The hit window stays consistent even while the obstacle changes size.
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const cactus = obstacles[i];
-      const remaining = cactus.arrival - time;
+      const remaining = cactus.arrival - run.distance;
       const scale = 1 / (1 + depth * 0.85 * remaining);
       const x = playerX + w * scale * remaining * (0.31 + depth * 0.04);
       const y = floor - h * 0.17 * (1 - scale);
@@ -91,7 +60,7 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
 
     context.fillStyle = '#170d2c88';
     context.beginPath();
-    context.ellipse(playerX, floor + pixel, pixel * 13 - lift * 0.15, pixel * 1.4, 0, 0, Math.PI * 2);
+    context.ellipse(playerX, floor + pixel, size * (13 - run.lift * 0.15), size * 1.4, 0, 0, Math.PI * 2);
     context.fill();
     const running = phase === 'running' && lift === 0;
     if (running) {
@@ -102,31 +71,45 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
       }
     }
     const stride = running ? 1 + Math.floor(time * 10) % 2 : 0;
-    drawDinosaur(context, playerX, floor - lift - pixel, pixel, stride, time);
+    const hit = time - run.hitAt;
+    if (hit < GAME.hitFlashDuration) {
+      context.globalAlpha = 0.65 + 0.35 * Math.cos(hit * 30);
+    }
+    const outline = GAME.outlines[run.stage % GAME.outlines.length];
+    drawDinosaur(context, playerX, floor - lift - size, size, stride, time, outline);
+    context.globalAlpha = 1;
+    if (run.season === 'Winter') drawSnow(context, w, h, time);
   }
 
   const animate = (now: number) => {
-    advance(Math.max(0, Math.min(0.05, (now - previous) / 1000)));
+    const seconds = Math.max(0, Math.min(0.05, (now - previous) / 1000));
     previous = now;
+    run.advance(seconds, pixel / w);
     draw(ctx);
-    if (phase === 'running') frame = requestAnimationFrame(animate);
+    if (!run.lives) return finish();
+    if (run.time - lastUpdate >= 0.1 || run.hitAt === run.time) {
+      onStatus(run.status(phase));
+      lastUpdate = run.time;
+    }
+    frame = requestAnimationFrame(animate);
   };
 
   const jump = () => {
     if (phase !== 'running') {
-      run = newRun();
+      run = new Run();
+      lastUpdate = 0;
       phase = 'running';
-      onStatus({ phase, score: 0 });
+      onStatus(run.status(phase));
       previous = performance.now();
       frame = requestAnimationFrame(animate);
     }
-    if (run.time - run.jumpedAt >= jumpDuration) run.jumpedAt = run.time;
+    run.jump();
   };
 
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
     if (event.code !== 'Space' && event.key !== 'ArrowUp') return;
-    if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select, [contenteditable], [role="button"]')) return;
+    if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select, [contenteditable], [role="button"], [role="log"]')) return;
     event.preventDefault();
     jump();
   };
@@ -135,21 +118,24 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
     const ratio = Math.min(window.devicePixelRatio, 2);
     w = canvas.clientWidth;
     h = canvas.clientHeight;
-    pixel = Math.min(w / 170, h / 245, 4.5);
+    pixel = Math.min(w / 170, h * 0.23 / (GAME.doubleJumpHeight + 23), 4.5);
     canvas.width = sky.width = Math.round(w * ratio);
     canvas.height = sky.height = Math.round(h * ratio);
     ctx.scale(ratio, ratio);
     backdrop.scale(ratio, ratio);
-    paintSky(backdrop, w, h, theme);
+    skySeason = undefined;
     draw(ctx);
   });
   resize.observe(canvas);
+  window.addEventListener('pagehide', finish);
   window.addEventListener('keydown', onKey);
   canvas.addEventListener('pointerdown', jump);
-  return () => {
-    cancelAnimationFrame(frame);
+  const destroy = () => {
+    finish();
+    window.removeEventListener('pagehide', finish);
     resize.disconnect();
     window.removeEventListener('keydown', onKey);
     canvas.removeEventListener('pointerdown', jump);
   };
+  return { jump, destroy };
 }

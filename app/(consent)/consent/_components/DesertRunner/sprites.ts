@@ -6,19 +6,18 @@ const legs = [
   'M -5 -5 v 5 h 4 v -1 h -2 v -4 M 0 -5 v 2 h 2 v 1 h 3 v -2 h -2 v -1',
 ];
 
-export function drawDinosaur(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, stride: number, time: number) {
+export function drawDinosaur(
+  ctx: CanvasRenderingContext2D, x: number, y: number, size: number, stride: number, time: number, outline: readonly string[],
+) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size, size);
   const shift = 5 * Math.sin(time * 3);
   const aurora = ctx.createLinearGradient(-10 + shift, 0, 12 + shift, -21);
-  aurora.addColorStop(0, '#bd8aff');
-  aurora.addColorStop(0.34, '#6fcaff');
-  aurora.addColorStop(0.66, '#54ffca');
-  aurora.addColorStop(1, '#dcffad');
+  outline.forEach((color, i) => aurora.addColorStop(i / (outline.length - 1), color));
   ctx.strokeStyle = aurora;
   ctx.lineWidth = 1.6;
-  ctx.shadowColor = '#44ffcb99';
+  ctx.shadowColor = outline[2] + '99';
   ctx.shadowBlur = size * 3;
   const silhouette = new Path2D(body + ' ' + legs[stride]);
   ctx.stroke(silhouette);
