@@ -24,7 +24,14 @@ export default async function ConsentDisplay() {
     <div className="fixed inset-0 flex h-full w-full flex-col items-center justify-center">
       <CustomToaster />
       <BackgroundThemeSelector currentMonth={ currentMonth } />
-      <div className="fixed">
+      { /* Leave the bottom of the December scene clear for the full jump arc. */ }
+      <div
+        className={ currentMonth === 12 ? `
+          fixed top-1/2 max-h-[64dvh] translate-y-[min(-50%,calc(14dvh-100%))] overflow-y-auto
+          [@media(max-height:590px)]:[&_[data-slot=card]]:gap-2 [@media(max-height:590px)]:[&_[data-slot=card]]:py-3
+          max-[380px]:[&_h3]:text-xl
+        ` : 'fixed' }
+      >
         <RowStack className="items-center justify-between">
           <RowStack className="items-center gap-x-2">
             <ConsentTitleLogo />
