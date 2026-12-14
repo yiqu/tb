@@ -4,6 +4,14 @@ import { drawCactus, drawDinosaur } from './sprites';
 import { GAME, type Season } from './game.constants';
 import { Run, type RunStatus } from './game';
 
+// A focused region that can scroll keeps Space and the arrow keys for scrolling.
+function insideScroller(target: Element) {
+  for (let node: Element | null = target; node && node !== document.body; node = node.parentElement) {
+    if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) return true;
+  }
+  return false;
+}
+
 export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (status: RunStatus) => void) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const sky = document.createElement('canvas');
@@ -125,7 +133,9 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
 
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-    if (event.target instanceof Element && event.target.closest('button, a, input, textarea, select, [contenteditable], [role="button"], [role="log"]')) return;
+    if (event.target instanceof Element && (
+      event.target.closest('button, a, input, textarea, select, [contenteditable], [role="button"], [role="log"]') || insideScroller(event.target)
+    )) return;
     const space = event.code === 'Space' || event.key === ' ';
     if (phase === 'paused' || phase === 'lost-life') {
       if (phase === 'paused' ? !space : event.key !== 'Enter') return;

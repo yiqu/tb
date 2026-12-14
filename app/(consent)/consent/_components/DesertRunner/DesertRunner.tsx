@@ -52,6 +52,8 @@ function useDesertRunner(theme: Theme) {
 function RunStats({ status, points }: { status: RunStatus; points: number }) {
   return (
     <div className={ styles.stats } aria-label="Run statistics">
+      { /* Announce only the score and lives. The timer and charge change too often. */ }
+      <Typography variant="span2" className="sr-only" role="status">{ `Score ${status.score}, ${status.lives} ${status.lives === 1 ? 'life' : 'lives'}` }</Typography>
       <RowStack className="items-center justify-between gap-2">
         <RowStack className="items-center gap-1 text-rose-300">
           <Heart className="size-[1em]" fill="currentColor" />
