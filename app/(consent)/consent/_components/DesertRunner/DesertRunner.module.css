@@ -1,5 +1,6 @@
 .stats,
 .prompt,
+.banner,
 .summary {
   position: absolute;
   background: rgb(8 20 44 / 95%);
@@ -38,6 +39,60 @@
   gap: clamp(0.5rem, 2vw, 1.5rem);
   padding: 1dvh clamp(0.5rem, 2vw, 2rem);
   white-space: nowrap;
+}
+
+/* Drops in at the top like the pause prompt, stays a few seconds, then lifts away. */
+.banner {
+  pointer-events: none;
+  top: 1dvh;
+  left: 50%;
+  translate: -50% 0;
+  align-items: center;
+  padding: 1dvh clamp(0.75rem, 2vw, 2rem);
+  text-align: center;
+  white-space: nowrap;
+  animation: banner-drop 4.5s ease-in-out both;
+}
+
+@keyframes banner-drop {
+  0% {
+    opacity: 0;
+    translate: -50% -140%;
+  }
+
+  9% {
+    opacity: 1;
+    translate: -50% 0.8dvh;
+  }
+
+  13%,
+  88% {
+    opacity: 1;
+    translate: -50% 0;
+  }
+
+  100% {
+    opacity: 0;
+    translate: -50% -60%;
+  }
+}
+
+@keyframes banner-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  10%,
+  88% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation-name: banner-fade;
+  }
 }
 
 .summary {

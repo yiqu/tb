@@ -1,8 +1,17 @@
 import { drawCactus } from './sprites';
+import { drawStructures } from './structures';
+import { GAME, type Scene, type Season } from './game.constants';
 import type { Run } from './game';
-import type { Season } from './game.constants';
 
 export type Theme = 'dark' | 'light';
+
+const daylightSeasons: readonly Scene[] = GAME.daylightSeasons;
+
+// Space is always dark. Spring and Summer play in daylight unless the host passes a theme.
+export function sceneTheme(season: Scene, override?: Theme): Theme {
+  if (season === 'Space') return 'dark';
+  return override ?? (daylightSeasons.includes(season) ? 'light' : 'dark');
+}
 
 function gradient(ctx: CanvasRenderingContext2D, top: number, bottom: number, ...colors: string[]) {
   const paint = ctx.createLinearGradient(0, top, 0, bottom);
@@ -52,7 +61,9 @@ export function paintSky(ctx: CanvasRenderingContext2D, w: number, h: number, th
     ctx.globalAlpha = 1;
   }
 
-  const moonX = w * (h < 520 ? 0.945 : 0.855);
+  // The moon hangs to the right of the trail, the sun to the left.
+  const side = h < 520 ? 0.945 : 0.855;
+  const moonX = w * (night ? side : 1 - side);
   const moonY = h * (w < 800 && h < 800 ? 0.073 : 0.15);
   const radius = Math.min(w * 0.065, h * 0.049);
   glow(moonX, moonY, radius * 4, night ? '#8fbaff55' : '#fffbdbaa');
@@ -139,43 +150,86 @@ function tree(ctx: CanvasRenderingContext2D, x: number, y: number, size: number,
   ctx.restore();
 }
 
-function oasis(ctx: CanvasRenderingContext2D, w: number, h: number, time: number) {
-  ctx.save();
-  ctx.translate(w * 0.89, h * 0.835);
-  ctx.scale(w * 0.17, h * 0.058);
-  ctx.beginPath();
-  ctx.ellipse(0, -0.03, 1.04, 1.07, -0.1, 0, Math.PI * 2);
-  ctx.fillStyle = '#a4c671';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 1, 1, -0.1, 0, Math.PI * 2);
-  ctx.fillStyle = gradient(ctx, -1, 1, '#144b68', '#189697', '#8cf3cc');
-  ctx.fill();
-  ctx.clip();
-  ctx.fillStyle = '#d6fffca8';
-  for (let i = 0; i < 14; i++) {
-    const x = Math.sin(i * 31.7) * 0.8 + 0.12 * Math.sin(time * 2 + i);
-    ctx.fillRect(x, i / 7 - 1, 0.09 + i % 3 * 0.07, 0.025);
-  }
-  ctx.restore();
+interface Terrain {
+  dunes: string[];
+  ground: string[];
+  edge: string;
+  trail: string;
+  rock: string;
+  rockLight: string;
+  specks: string[];
 }
 
-export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, theme: Theme, run: Run) {
-  const { distance: travel, horizonOffset, depth, season } = run;
+const sand = ['#ffd79c54', '#35173166'];
+
+function terrain(season: Scene, night: boolean): Terrain {
+  if (season === 'Space') {
+    return {
+      dunes: ['#4a4f70', '#34385b', '#212442'],
+      ground: ['#b9bed1', '#767b96', '#2d3150'],
+      edge: '#eef1fb',
+      trail: '#eef1fb33',
+      rock: '#3c4160',
+      rockLight: '#c9cee0',
+      specks: ['#ffffff3d', '#1b1e3877'],
+    };
+  }
+  if (season === 'Winter') {
+    return {
+      dunes: ['#c3dbf5', '#acc6e3', '#e1f2ff'],
+      ground: ['#ffffff', '#def0ff', '#98b9dd'],
+      edge: '#ffffff',
+      trail: '#ffffffaa',
+      rock: '#7398bf',
+      rockLight: '#ffffff',
+      specks: ['#96b9df70', '#96b9df70'],
+    };
+  }
+  if (season === 'Spring' || season === 'Summer') {
+    const summer = season === 'Summer';
+    return {
+      dunes: summer ? ['#588f49', '#276944', '#163e3a'] : ['#8bb473', '#4a956f', '#245951'],
+      ground: summer ? ['#74bb4b', '#186246', '#0c343a'] : ['#9aca75', '#3b835c', '#173949'],
+      edge: '#c8f682',
+      trail: '#d4e88a54',
+      rock: '#144439',
+      rockLight: '#9cce72',
+      specks: sand,
+    };
+  }
+  return night
+    ? { dunes: ['#85506a', '#573453', '#2a203e'], ground: ['#915466', '#432942', '#15152f'], edge: '#f7ac88', trail: '#eb9b7945', rock: '#32213c', rockLight: '#b06970', specks: sand }
+    : { dunes: ['#f5bd86', '#eb996a', '#cd7050'], ground: ['#ffcd8a', '#ed9b65', '#ffc591'], edge: '#ffe4ad', trail: '#ffe4ad77', rock: '#994f42', rockLight: '#ffb472', specks: sand };
+}
+
+// Craters drift past at ground speed in the side view.
+function craters(ctx: CanvasRenderingContext2D, w: number, h: number, floor: number, travel: number) {
+  for (let i = 0; i < 9; i++) {
+    const x = (((i * 0.173 - travel * 0.31) % 1.3 + 1.3) % 1.3 - 0.15) * w;
+    const y = floor + (h - floor) * (0.2 + 0.65 * (i * 0.618 % 1));
+    const radius = Math.min(w, h) * (0.018 + 0.03 * (i * 0.37 % 1));
+    ctx.fillStyle = '#1d203866';
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#eef1fb66';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius * 0.3, 0, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+  }
+}
+
+// The season is passed in so a scene that is fading out can still be drawn.
+export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, theme: Theme, run: Run, season: Scene) {
+  const { distance: travel, horizonOffset, depth } = run;
   const night = theme === 'dark';
-  const winter = season === 'Winter';
   const summer = season === 'Summer';
-  const green = summer || season === 'Spring';
-  const dunes = {
-    Fall: night ? ['#85506a', '#573453', '#2a203e'] : ['#f5bd86', '#eb996a', '#cd7050'],
-    Winter: ['#c3dbf5', '#acc6e3', '#e1f2ff'],
-    Spring: ['#8bb473', '#4a956f', '#245951'],
-    Summer: ['#588f49', '#276944', '#163e3a'],
-  }[season];
+  const colors = terrain(season, night);
   const floor = h * 0.875;
   for (let i = 0; i < 3; i++) {
     const y = h * (0.695 + i * 0.05 - depth * i * 0.032);
-    ctx.fillStyle = dunes[i];
+    ctx.fillStyle = colors.dunes[i];
     ctx.beginPath();
     ctx.moveTo(0, h);
     for (let x = 0; x <= w + 12; x += 12) {
@@ -184,14 +238,14 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
     }
     ctx.lineTo(w, h);
     ctx.fill();
-    if (i === 1 && green) {
+    if (i === 1 && (summer || season === 'Spring')) {
       const count = summer ? 23 : 12;
       for (let j = 0; j < count; j++) {
         const x = (((j + Math.sin(j * 7) * 0.4) / count - horizonOffset * 0.031) % 1 + 1) % 1;
         const height = Math.min(h, w) * (0.095 + 0.04 * Math.cos(j * 13.9));
         tree(ctx, x * w, y + h * (0.04 - depth * 0.04), height, summer);
       }
-    } else if (i === 1 && !winter) {
+    } else if (i === 1 && season === 'Fall') {
       for (const [position, height] of [[0.045, 0.098], [0.305, 0.056], [0.71, 0.079], [0.887, 0.124], [0.93, 0.052]]) {
         const x = ((position - horizonOffset * 0.038) % 1 + 1) % 1;
         drawCactus(ctx, x * w, y + h * (0.033 - depth * 0.032), Math.min(h, w) * height, true);
@@ -200,24 +254,19 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
   }
 
   const top = floor - depth * h * 0.17;
-  const ground = {
-    Fall: night ? ['#915466', '#432942', '#15152f'] : ['#ffcd8a', '#ed9b65', '#ffc591'],
-    Winter: ['#ffffff', '#def0ff', '#98b9dd'],
-    Spring: ['#9aca75', '#3b835c', '#173949'],
-    Summer: ['#74bb4b', '#186246', '#0c343a'],
-  }[season];
-  ctx.fillStyle = gradient(ctx, top, h, ...ground);
+  ctx.fillStyle = gradient(ctx, top, h, ...colors.ground);
   ctx.fillRect(0, top, w, h - top);
-  ctx.fillStyle = winter ? '#ffffff' : green ? '#c8f682' : night ? '#f7ac88' : '#ffe4ad';
+  ctx.fillStyle = colors.edge;
   ctx.fillRect(0, top, w, 2);
   if (depth > 0) {
     ctx.globalAlpha = depth;
-    ctx.fillStyle = winter ? '#ffffffaa' : green ? '#d4e88a54' : night ? '#eb9b7945' : '#ffe4ad77';
+    ctx.fillStyle = colors.trail;
     ctx.beginPath();
     ctx.moveTo(w * 0.7, top);
     ctx.lineTo(w * 0.34, h);
     ctx.lineTo(-w * 0.42, h);
     ctx.fill();
+    drawStructures(ctx, w, h, top, floor, travel, night);
     // Rocks and yuccas alternate along the two edges of the trail.
     const count = 18;
     const spacing = 0.47;
@@ -234,12 +283,12 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
       ctx.scale(size, size);
       ctx.fillStyle = '#28152f55';
       ctx.fillRect(-1.5, 0, 2.2, 0.18);
-      ctx.fillStyle = winter ? '#7398bf' : green ? '#144439' : night ? '#32213c' : '#994f42';
+      ctx.fillStyle = colors.rock;
       if (i % 3 === 0) {
         ctx.fill(new Path2D('M -.3 0 L -1 -.8 -.4 -.5 -.7 -1.4 -.1 -.7 0 -1.8 .2 -.6 .8 -1.3 .45 -.4 1 -.7 .3 0 Z'));
       } else {
         ctx.fill(new Path2D('M -1 0 L -.5 -.6 .3 -.7 .8 0 Z'));
-        ctx.fillStyle = winter ? '#ffffff' : green ? '#9cce72' : night ? '#b06970' : '#ffb472';
+        ctx.fillStyle = colors.rockLight;
         ctx.fill(new Path2D('M .3 -.7 L .8 0 .2 -.2 -.5 -.6 Z'));
       }
       ctx.restore();
@@ -253,8 +302,12 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
     const offset = ((i * 0.371 - travel * 0.31) % 1 + 1) % 1;
     const x = offset * (1 - depth) + depth * (0.7 + (i * 0.371 % 1 - 0.7) * surface * 2);
     const y = distance * (1 - depth) + surface * depth;
-    ctx.fillStyle = winter ? '#96b9df70' : i % 3 ? '#ffd79c54' : '#35173166';
+    ctx.fillStyle = colors.specks[i % 3 ? 0 : 1];
     ctx.fillRect(x * w, top + (h - top) * y, 2 + y * (i % 17), 1 + y * 2);
   }
-  if (summer) oasis(ctx, w, h, run.time);
+  if (season === 'Space' && depth < 1) {
+    ctx.globalAlpha = 1 - depth;
+    craters(ctx, w, h, floor, travel);
+    ctx.globalAlpha = 1;
+  }
 }

@@ -4,20 +4,23 @@ export const GAME = {
   pointsPerCactus: 1,
   perspectiveAt: 3,
   turnDuration: 1.6,
-  difficultyEvery: 15,
+  difficultyEvery: 20,
   // Each level closes part of the gap to maxSpeed, keeping late jumps possible.
   speedGainFraction: 1 / 7,
-  startingSpeed: 0.82,
+  startingSpeed: 0.78,
   maxSpeed: 1.18,
   firstCactus: { arrival: 1.3, height: 13 },
+  // Single cacti with gentler gaps until the runner has this many points.
+  openingPoints: 5,
   openingGap: [1.06, 1.58],
   gap: [0.9, 1.94],
   landingTime: 0.1,
   pairChance: 0.3,
-  pairSpacing: [0.14, 0.2],
+  pairSpacing: [0.13, 0.18],
   pairHeight: [12, 14],
   cactusHeight: [14, 19],
-  spawnAhead: 2.4,
+  // Far enough that cacti first appear at the horizon instead of popping in on the trail.
+  spawnAhead: 30,
   removeAfter: 1.1,
   collisionWindow: [0.05, 0.16],
   clearanceRatio: 0.9,
@@ -28,6 +31,19 @@ export const GAME = {
   hitFlashDuration: 0.7,
   seasonEvery: 40,
   seasons: ['Fall', 'Winter', 'Spring', 'Summer'],
+  // These seasons play in daylight unless the host passes a theme.
+  daylightSeasons: ['Spring', 'Summer'],
+  // After spaceAfter points of seasons the run goes to space for spaceFor points, then the seasons start over.
+  spaceAfter: 150,
+  spaceFor: 50,
+  planetEvery: 10,
+  planets: ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto', 'Black hole'],
+  // Seconds for one background to fade into the next.
+  sceneFade: 2.5,
+  // Roadside structures: one slot every structureEvery track units, filled structureChance of the time.
+  structureEvery: 8,
+  structureChance: 0.4,
+  structureRange: 16,
   dinosaurChangeEvery: 50,
   shrinkRate: 0.08,
   minimumSize: 0.55,
@@ -40,3 +56,5 @@ export const GAME = {
 } as const;
 
 export type Season = (typeof GAME.seasons)[number];
+export type Planet = (typeof GAME.planets)[number];
+export type Scene = Season | 'Space';

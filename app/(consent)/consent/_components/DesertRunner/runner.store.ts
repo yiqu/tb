@@ -9,7 +9,7 @@ const historySchema = z.array(z.object({
   endedAt: z.number(),
   score: z.number().nonnegative(),
   seconds: z.number().nonnegative(),
-  season: z.enum(GAME.seasons),
+  season: z.enum([...GAME.seasons, 'Space']),
   level: z.number().positive(),
   lives: z.number().nonnegative(),
 }));

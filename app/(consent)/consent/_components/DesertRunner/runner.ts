@@ -1,8 +1,22 @@
-import { drawDesert, drawSnow, paintSky, type Theme } from './landscape';
+import { drawDesert, drawSnow, paintSky, sceneTheme, type Theme } from './landscape';
+import { paintSpace } from './space';
 import { drawCactus, drawDinosaur } from './sprites';
 
-import { GAME, type Season } from './game.constants';
+import { GAME, type Planet, type Scene } from './game.constants';
 import { Run, type RunStatus } from './game';
+
+// One background: a season or a planet, painted in the theme that goes with it.
+interface Backdrop {
+  season: Scene;
+  planet?: Planet;
+  theme: Theme;
+}
+
+function offscreen() {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  return ctx ? { canvas, ctx } : undefined;
+}
 
 // A focused region that can scroll keeps Space and the arrow keys for scrolling.
 function insideScroller(target: Element) {
@@ -12,14 +26,23 @@ function insideScroller(target: Element) {
   return false;
 }
 
-export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (status: RunStatus) => void) {
+// Without a theme, each season picks its own: daylight in Spring and Summer, night otherwise.
+export function mountRunner(canvas: HTMLCanvasElement, theme: Theme | undefined, onStatus: (status: RunStatus) => void) {
   const ctx = canvas.getContext('2d', { alpha: false });
-  const sky = document.createElement('canvas');
-  const backdrop = sky.getContext('2d');
-  if (!ctx || !backdrop) return;
+  const first = offscreen();
+  const second = offscreen();
+  const third = offscreen();
+  if (!ctx || !first || !second || !third) return;
 
   let run = new Run();
-  let skySeason: Season | undefined;
+  // The sky is painted once per background. The previous one is kept while it fades out.
+  let sky = first;
+  let oldSky = second;
+  // A scratch layer for blending the incoming background over the outgoing one.
+  const blend = third;
+  let scene: Backdrop | undefined;
+  let oldScene: Backdrop | undefined;
+  let sceneAt = 0;
   let lastUpdate = 0;
   let phase: RunStatus['phase'] = 'ready';
   let frame = 0;
@@ -43,19 +66,41 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
     if (document.hidden && phase === 'running') stop('paused');
   }
 
+  function background(target: CanvasRenderingContext2D, from: typeof sky, backdrop: Backdrop) {
+    target.drawImage(from.canvas, 0, 0, w, h);
+    drawDesert(target, w, h, backdrop.theme, run, backdrop.season);
+  }
+
   function draw(context: CanvasRenderingContext2D) {
-    if (!w || !h || !backdrop) return;
-    if (skySeason !== run.season) {
-      skySeason = run.season;
-      paintSky(backdrop, w, h, theme, skySeason);
+    if (!w || !h) return;
+    const { season, planet } = run;
+    if (!scene || scene.season !== season || scene.planet !== planet) {
+      if (scene) {
+        [sky, oldSky] = [oldSky, sky];
+        oldScene = scene;
+        sceneAt = run.time;
+      }
+      scene = { season, planet, theme: sceneTheme(season, theme) };
+      if (planet) paintSpace(sky.ctx, w, h, planet);
+      else if (season !== 'Space') paintSky(sky.ctx, w, h, scene.theme, season);
     }
     const { time, obstacles, depth } = run;
     const playerX = w * (0.18 + depth * 0.11);
     const floor = h * 0.875;
     const lift = run.lift * pixel;
     const size = pixel * run.size;
-    context.drawImage(sky, 0, 0, w, h);
-    drawDesert(context, w, h, theme, run);
+    const progress = oldScene ? (time - sceneAt) / GAME.sceneFade : 1;
+    const fade = progress * progress * (3 - 2 * progress);
+    if (oldScene && progress < 1) {
+      background(context, oldSky, oldScene);
+      background(blend.ctx, sky, scene);
+      context.globalAlpha = fade;
+      context.drawImage(blend.canvas, 0, 0, w, h);
+      context.globalAlpha = 1;
+    } else {
+      oldScene = undefined;
+      background(context, sky, scene);
+    }
 
     // Project the same arrival times onto a receding trail as the camera turns.
     // The hit window stays consistent even while the obstacle changes size.
@@ -69,6 +114,7 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
         const x = playerX + w * scale * remaining * (0.31 + depth * 0.04);
         const y = floor - h * 0.17 * (1 - scale);
         const height = cactus.height * pixel * scale;
+        if (x - height > w) continue;
         context.fillStyle = '#230f3066';
         context.fillRect(x - height * 0.55, y, height, 2 * pixel * scale);
         drawCactus(context, x, y, height);
@@ -95,7 +141,13 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
     const outline = GAME.outlines[run.stage % GAME.outlines.length];
     drawDinosaur(context, playerX, floor - lift - size, size, stride, time, outline);
     context.globalAlpha = 1;
-    if (run.season === 'Winter') drawSnow(context, w, h, time);
+    // Snow fades in and out with the winter background.
+    const snow = scene.season === 'Winter' ? (oldScene ? fade : 1) : oldScene?.season === 'Winter' ? 1 - fade : 0;
+    if (snow > 0) {
+      context.globalAlpha = snow;
+      drawSnow(context, w, h, time);
+      context.globalAlpha = 1;
+    }
   }
 
   const animate = (now: number) => {
@@ -126,6 +178,8 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
     if (phase === 'ready' || phase === 'over') {
       run = new Run();
       lastUpdate = 0;
+      // The new run's clock starts over, so drop any fade that was still in progress.
+      oldScene = undefined;
       resume();
     }
     run.jump();
@@ -153,11 +207,14 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme, onStatus: (
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     pixel = Math.min(w / 170, h * 0.23 / (GAME.doubleJumpHeight + 23), 4.5);
-    canvas.width = sky.width = Math.round(w * ratio);
-    canvas.height = sky.height = Math.round(h * ratio);
-    ctx.scale(ratio, ratio);
-    backdrop.scale(ratio, ratio);
-    skySeason = undefined;
+    for (const layer of [{ canvas, ctx }, first, second, third]) {
+      layer.canvas.width = Math.round(w * ratio);
+      layer.canvas.height = Math.round(h * ratio);
+      layer.ctx.scale(ratio, ratio);
+    }
+    // Repaint the sky at the new size, without a fade.
+    scene = undefined;
+    oldScene = undefined;
     draw(ctx);
   });
   resize.observe(canvas);

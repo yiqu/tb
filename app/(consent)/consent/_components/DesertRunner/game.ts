@@ -1,4 +1,4 @@
-import { GAME, type Season } from './game.constants';
+import { GAME, type Planet, type Scene } from './game.constants';
 
 export interface RunStatus {
   phase: 'ready' | 'running' | 'paused' | 'lost-life' | 'over';
@@ -6,7 +6,8 @@ export interface RunStatus {
   lives: number;
   seconds: number;
   level: number;
-  season: Season;
+  season: Scene;
+  planet?: Planet;
   charge: number;
 }
 
@@ -17,8 +18,22 @@ interface Obstacle {
   passed: boolean;
 }
 
+const lap = GAME.spaceAfter + GAME.spaceFor;
+
 function between([min, max]: readonly [number, number]) {
   return min + Math.random() * (max - min);
+}
+
+function worth(cactus: Obstacle) {
+  return GAME.pointsPerCactus * (cactus.spacing ? 2 : 1);
+}
+
+function levelAt(score: number) {
+  return 1 + Math.floor(score / GAME.difficultyEvery);
+}
+
+function speedAt(score: number) {
+  return GAME.startingSpeed + (GAME.maxSpeed - GAME.startingSpeed) * (1 - (1 - GAME.speedGainFraction) ** (levelAt(score) - 1));
 }
 
 export class Run {
@@ -27,7 +42,8 @@ export class Run {
   horizonOffset = 0;
   score = 0;
   lives: number = GAME.lives;
-  turnAt = Infinity;
+  // 0 is the side view, 1 is the view down the trail.
+  turn = 0;
   hitAt = -Infinity;
   doubleJumpAt = -Infinity;
   obstacles: Obstacle[] = [{ ...GAME.firstCactus, spacing: 0, passed: false }];
@@ -35,20 +51,28 @@ export class Run {
   private jumpStartHeight = 0;
 
   get level() {
-    return 1 + Math.floor(this.score / GAME.difficultyEvery);
+    return levelAt(this.score);
   }
 
   get speed() {
-    return GAME.startingSpeed + (GAME.maxSpeed - GAME.startingSpeed) * (1 - (1 - GAME.speedGainFraction) ** (this.level - 1));
+    return speedAt(this.score);
   }
 
   get depth() {
-    const turn = Math.min(1, Math.max(0, (this.time - this.turnAt) / GAME.turnDuration));
-    return turn * turn * (3 - 2 * turn);
+    return this.turn * this.turn * (3 - 2 * this.turn);
   }
 
-  get season() {
-    return GAME.seasons[Math.floor(this.score / GAME.seasonEvery) % GAME.seasons.length];
+  // Set while the run is in space, and changes every planetEvery points. Later visits continue down the list.
+  get planet(): Planet | undefined {
+    const points = this.score % lap - GAME.spaceAfter;
+    if (points < 0) return undefined;
+    const earlier = Math.floor(this.score / lap) * Math.ceil(GAME.spaceFor / GAME.planetEvery);
+    return GAME.planets[(earlier + Math.floor(points / GAME.planetEvery)) % GAME.planets.length];
+  }
+
+  get season(): Scene {
+    if (this.planet) return 'Space';
+    return GAME.seasons[Math.min(GAME.seasons.length - 1, Math.floor(this.score % lap / GAME.seasonEvery))];
   }
 
   get stage() {
@@ -81,11 +105,16 @@ export class Run {
     this.jumpStartHeight = height;
   }
 
-  private spawn(previous: Obstacle) {
-    const opening = this.score < GAME.perspectiveAt;
+  private spawn() {
+    const previous = this.obstacles[this.obstacles.length - 1];
+    // Cacti are placed long before they arrive, so plan for the score and speed the runner will have by then.
+    const score = this.obstacles.reduce((points, cactus) => {
+      return cactus.passed ? points : points + worth(cactus);
+    }, this.score);
+    const opening = score < GAME.openingPoints;
     const [min, max] = opening ? GAME.openingGap : GAME.gap;
     // Even at higher speeds, allow a full jump and a landing between groups.
-    const landingGap = (GAME.jumpDuration + GAME.landingTime) * this.speed;
+    const landingGap = (GAME.jumpDuration + GAME.landingTime) * speedAt(score);
     const gap = between([Math.max(min, landingGap), Math.max(max, landingGap)]);
     const pair = !opening && Math.random() < GAME.pairChance;
     this.obstacles.push({
@@ -96,15 +125,23 @@ export class Run {
     });
   }
 
+  // Runs from advance, not the constructor: a Run is also created while React renders, where Math.random is not allowed.
+  private fill() {
+    while (this.obstacles[this.obstacles.length - 1].arrival - this.distance < GAME.spawnAhead) this.spawn();
+  }
+
   advance(seconds: number, pixelWidth: number) {
     this.time += seconds;
     // Only the terrain speeds up. Jump arcs and the cooldown use real play time.
     const travel = seconds * this.speed;
     this.distance += travel;
+    // Look down the trail after the opening, and go back to the side view while in space.
+    const turnTo = this.score >= GAME.perspectiveAt && !this.planet ? 1 : 0;
+    const step = seconds / GAME.turnDuration;
+    this.turn += Math.max(-step, Math.min(step, turnTo - this.turn));
     // Ease out lateral parallax as the view turns down the trail.
     this.horizonOffset += travel * (1 - this.depth);
-    const last = this.obstacles[this.obstacles.length - 1];
-    if (last.arrival - this.distance < GAME.spawnAhead) this.spawn(last);
+    this.fill();
     if (this.distance - this.obstacles[0].arrival > GAME.removeAfter) this.obstacles.shift();
 
     const next = this.obstacles.find(cactus => !cactus.passed);
@@ -114,13 +151,13 @@ export class Run {
     // A pair is cleared in one jump and can only cost one life.
     const overlap = next.spacing / 2 + Math.max(min, Math.min(max, (7 * this.size + next.height * 0.22) * pixelWidth / 0.31));
     if (Math.abs(remaining) <= overlap && this.lift < next.height * GAME.clearanceRatio) {
+      // A cactus that was hit is done. It cannot be hit again after resuming.
       next.passed = true;
       this.lives--;
       this.hitAt = this.time;
     } else if (remaining < -overlap) {
       next.passed = true;
-      this.score += GAME.pointsPerCactus * (next.spacing ? 2 : 1);
-      if (this.score >= GAME.perspectiveAt && this.turnAt === Infinity) this.turnAt = this.time;
+      this.score += worth(next);
     }
   }
 
@@ -132,6 +169,7 @@ export class Run {
       seconds: Math.floor(this.time),
       level: this.level,
       season: this.season,
+      planet: this.planet,
       charge: Math.floor(this.charge * 100),
     };
   }

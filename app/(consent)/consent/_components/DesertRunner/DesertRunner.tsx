@@ -15,10 +15,18 @@ import styles from './DesertRunner.module.css';
 import { mountRunner } from './runner';
 import { Run, type RunStatus } from './game';
 import { useRunnerStore } from './runner.store';
+import SeasonBanner from './SeasonBanner';
 import type { Theme } from './landscape';
+import { GAME, type Scene } from './game.constants';
 
 interface DesertRunnerProps {
+  // Leave unset to let each season pick its own: daylight in Spring and Summer, night otherwise.
   theme?: Theme;
+}
+
+interface Milestone {
+  season: Scene;
+  score: number;
 }
 
 function elapsed(seconds: number) {
@@ -26,15 +34,24 @@ function elapsed(seconds: number) {
 }
 
 // Keep the animation loop outside React and save only the final snapshot.
-function useDesertRunner(theme: Theme) {
+function useDesertRunner(theme?: Theme) {
   const [status, setStatus] = useState(() => new Run().status('ready'));
+  const [milestone, setMilestone] = useState<Milestone>();
   const controls = useRef<ReturnType<typeof mountRunner>>(undefined);
   const { history, saved, load, finish } = useRunnerStore();
   const canvasRef = useCallback((canvas: HTMLCanvasElement | null) => {
     if (!canvas) return;
     load();
+    let season: Scene = GAME.seasons[0];
     const runner = mountRunner(canvas, theme, snapshot => {
       if (snapshot.phase === 'over') finish(snapshot);
+      // Announce each new season once. A new run starts over in the first season without a banner.
+      if (snapshot.season !== season) {
+        season = snapshot.season;
+        if (snapshot.score > 0) setMilestone({ season, score: snapshot.score });
+      }
+      // The pause prompt uses the same spot, so the banner gives way to it.
+      if (snapshot.phase !== 'running') setMilestone(undefined);
       setStatus(snapshot);
     });
     controls.current = runner;
@@ -46,7 +63,14 @@ function useDesertRunner(theme: Theme) {
     points: summary.points + run.score,
   }), { best: 0, points: 0 }), [history]);
 
-  return { canvasRef, status, history, saved, ...totals, retry: () => controls.current?.jump(), resume: () => controls.current?.resume() };
+  const dismiss = useCallback(() => {
+    setMilestone(undefined);
+  }, []);
+
+  return {
+    canvasRef, status, milestone, dismiss, history, saved, ...totals,
+    retry: () => controls.current?.jump(), resume: () => controls.current?.resume(),
+  };
 }
 
 function RunStats({ status, points }: { status: RunStatus; points: number }) {
@@ -64,7 +88,7 @@ function RunStats({ status, points }: { status: RunStatus; points: number }) {
           <Timer className="size-[1em]" />
           <Typography variant="span2">{ elapsed(status.seconds) }</Typography>
         </RowStack>
-        <Typography variant="span2">{ status.season }</Typography>
+        <Typography variant="span2">{ status.planet ?? status.season }</Typography>
       </RowStack>
       <RowStack className="items-center justify-between gap-2 text-slate-200">
         <Typography variant="span2">Lv { status.level }</Typography>
@@ -111,22 +135,25 @@ function ResumePrompt({ status, resume }: { status: RunStatus; resume: () => voi
   );
 }
 
-export default function DesertRunner({ theme = 'dark' }: DesertRunnerProps) {
-  const { canvasRef, status, history, saved, best, points, retry, resume } = useDesertRunner(theme);
+export default function DesertRunner({ theme }: DesertRunnerProps) {
+  const { canvasRef, status, milestone, dismiss, history, saved, best, points, retry, resume } = useDesertRunner(theme);
   const stopped = status.phase === 'paused' || status.phase === 'lost-life';
+  // Every run starts at night unless the host asks for daylight.
+  const light = theme === 'light';
 
   return (
     <div
       className="peer absolute inset-0 overflow-hidden font-mono text-slate-50 tabular-nums"
-      data-stopped={ stopped }
-      style={ { background: theme === 'dark' ? '#070d24' : '#a2daf8' } }
+      data-notice={ stopped || !!milestone }
+      style={ { background: light ? '#a2daf8' : '#070d24' } }
     >
       <canvas ref={ canvasRef } className="block size-full touch-manipulation" aria-label="Desert runner. Jump over the cacti." />
       { (status.phase === 'running' || stopped) && <RunStats status={ status } points={ points + status.score } /> }
       { stopped && <ResumePrompt status={ status } resume={ resume } /> }
+      { milestone && <SeasonBanner key={ milestone.score } season={ milestone.season } score={ milestone.score } onDone={ dismiss } /> }
       { status.phase === 'ready' && (
         <Typography className="pointer-events-none absolute inset-x-0 bottom-[4%] text-center text-[clamp(1rem,2.5dvh,1.375rem)]" variant="span2"
-          style={ { color: theme === 'dark' ? '#ebeeff' : '#352135' } }>
+          style={ { color: light ? '#352135' : '#ebeeff' } }>
           <span className="pointer-coarse:hidden">Space / ↑</span>
           <span className="hidden pointer-coarse:inline">Tap</span> to jump · Repeat midair
         </Typography>
