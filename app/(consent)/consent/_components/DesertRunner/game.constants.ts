@@ -1,4 +1,4 @@
-// Time is in seconds. Obstacle gaps are measured at the starting speed.
+// Time is in seconds. Speeds are track units per second, gaps are in track units.
 export const GAME = {
   lives: 5,
   pointsPerCactus: 1,
@@ -7,10 +7,15 @@ export const GAME = {
   difficultyEvery: 15,
   // Each level closes part of the gap to maxSpeed, keeping late jumps possible.
   speedGainFraction: 1 / 7,
-  maxSpeed: 1.35,
-  firstCactus: { arrival: 1.55, height: 13 },
-  openingGap: [2, 3.1],
-  gap: [1.55, 3.05],
+  startingSpeed: 0.82,
+  maxSpeed: 1.18,
+  firstCactus: { arrival: 1.3, height: 13 },
+  openingGap: [1.06, 1.58],
+  gap: [0.9, 1.94],
+  landingTime: 0.1,
+  pairChance: 0.3,
+  pairSpacing: [0.14, 0.2],
+  pairHeight: [12, 14],
   cactusHeight: [14, 19],
   spawnAhead: 2.4,
   removeAfter: 1.1,

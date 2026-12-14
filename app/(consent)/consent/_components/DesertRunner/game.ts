@@ -1,7 +1,7 @@
 import { GAME, type Season } from './game.constants';
 
 export interface RunStatus {
-  phase: 'ready' | 'running' | 'over';
+  phase: 'ready' | 'running' | 'paused' | 'lost-life' | 'over';
   score: number;
   lives: number;
   seconds: number;
@@ -13,6 +13,7 @@ export interface RunStatus {
 interface Obstacle {
   arrival: number;
   height: number;
+  spacing: number;
   passed: boolean;
 }
 
@@ -23,12 +24,13 @@ function between([min, max]: readonly [number, number]) {
 export class Run {
   time = 0;
   distance = 0;
+  horizonOffset = 0;
   score = 0;
   lives: number = GAME.lives;
   turnAt = Infinity;
   hitAt = -Infinity;
   doubleJumpAt = -Infinity;
-  obstacles: Obstacle[] = [{ ...GAME.firstCactus, passed: false }];
+  obstacles: Obstacle[] = [{ ...GAME.firstCactus, spacing: 0, passed: false }];
   private jumpedAt = -Infinity;
   private jumpStartHeight = 0;
 
@@ -37,7 +39,12 @@ export class Run {
   }
 
   get speed() {
-    return 1 + (GAME.maxSpeed - 1) * (1 - (1 - GAME.speedGainFraction) ** (this.level - 1));
+    return GAME.startingSpeed + (GAME.maxSpeed - GAME.startingSpeed) * (1 - (1 - GAME.speedGainFraction) ** (this.level - 1));
+  }
+
+  get depth() {
+    const turn = Math.min(1, Math.max(0, (this.time - this.turnAt) / GAME.turnDuration));
+    return turn * turn * (3 - 2 * turn);
   }
 
   get season() {
@@ -74,29 +81,45 @@ export class Run {
     this.jumpStartHeight = height;
   }
 
+  private spawn(previous: Obstacle) {
+    const opening = this.score < GAME.perspectiveAt;
+    const [min, max] = opening ? GAME.openingGap : GAME.gap;
+    // Even at higher speeds, allow a full jump and a landing between groups.
+    const landingGap = (GAME.jumpDuration + GAME.landingTime) * this.speed;
+    const gap = between([Math.max(min, landingGap), Math.max(max, landingGap)]);
+    const pair = !opening && Math.random() < GAME.pairChance;
+    this.obstacles.push({
+      arrival: previous.arrival + gap,
+      height: between(pair ? GAME.pairHeight : GAME.cactusHeight),
+      spacing: pair ? between(GAME.pairSpacing) : 0,
+      passed: false,
+    });
+  }
+
   advance(seconds: number, pixelWidth: number) {
     this.time += seconds;
     // Only the terrain speeds up. Jump arcs and the cooldown use real play time.
-    this.distance += seconds * this.speed;
+    const travel = seconds * this.speed;
+    this.distance += travel;
+    // Ease out lateral parallax as the view turns down the trail.
+    this.horizonOffset += travel * (1 - this.depth);
     const last = this.obstacles[this.obstacles.length - 1];
-    if (last.arrival - this.distance < GAME.spawnAhead) {
-      const gap = between(this.score < GAME.perspectiveAt ? GAME.openingGap : GAME.gap);
-      this.obstacles.push({ arrival: last.arrival + gap, height: between(GAME.cactusHeight), passed: false });
-    }
+    if (last.arrival - this.distance < GAME.spawnAhead) this.spawn(last);
     if (this.distance - this.obstacles[0].arrival > GAME.removeAfter) this.obstacles.shift();
 
     const next = this.obstacles.find(cactus => !cactus.passed);
     if (!next) return;
     const remaining = next.arrival - this.distance;
     const [min, max] = GAME.collisionWindow;
-    const overlap = Math.max(min, Math.min(max, (7 * this.size + next.height * 0.22) * pixelWidth / 0.31));
+    // A pair is cleared in one jump and can only cost one life.
+    const overlap = next.spacing / 2 + Math.max(min, Math.min(max, (7 * this.size + next.height * 0.22) * pixelWidth / 0.31));
     if (Math.abs(remaining) <= overlap && this.lift < next.height * GAME.clearanceRatio) {
       next.passed = true;
       this.lives--;
       this.hitAt = this.time;
     } else if (remaining < -overlap) {
       next.passed = true;
-      this.score += GAME.pointsPerCactus;
+      this.score += GAME.pointsPerCactus * (next.spacing ? 2 : 1);
       if (this.score >= GAME.perspectiveAt && this.turnAt === Infinity) this.turnAt = this.time;
     }
   }

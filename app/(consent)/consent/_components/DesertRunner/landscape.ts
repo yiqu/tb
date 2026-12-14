@@ -1,4 +1,5 @@
 import { drawCactus } from './sprites';
+import type { Run } from './game';
 import type { Season } from './game.constants';
 
 export type Theme = 'dark' | 'light';
@@ -159,7 +160,8 @@ function oasis(ctx: CanvasRenderingContext2D, w: number, h: number, time: number
   ctx.restore();
 }
 
-export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, theme: Theme, time: number, depth: number, season: Season) {
+export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, theme: Theme, run: Run) {
+  const { distance: travel, horizonOffset, depth, season } = run;
   const night = theme === 'dark';
   const winter = season === 'Winter';
   const summer = season === 'Summer';
@@ -177,7 +179,7 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
     ctx.beginPath();
     ctx.moveTo(0, h);
     for (let x = 0; x <= w + 12; x += 12) {
-      const phase = (x / w + time * 0.012 * (i + 1)) * 10 + i * 2;
+      const phase = (x / w + horizonOffset * 0.012 * (i + 1)) * 10 + i * 2;
       ctx.lineTo(x, y + h * (0.021 * Math.sin(phase) + 0.009 * Math.cos(phase * 1.8)));
     }
     ctx.lineTo(w, h);
@@ -185,13 +187,13 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
     if (i === 1 && green) {
       const count = summer ? 23 : 12;
       for (let j = 0; j < count; j++) {
-        const x = (((j + Math.sin(j * 7) * 0.4) / count - time * 0.031) % 1 + 1) % 1;
+        const x = (((j + Math.sin(j * 7) * 0.4) / count - horizonOffset * 0.031) % 1 + 1) % 1;
         const height = Math.min(h, w) * (0.095 + 0.04 * Math.cos(j * 13.9));
         tree(ctx, x * w, y + h * (0.04 - depth * 0.04), height, summer);
       }
     } else if (i === 1 && !winter) {
       for (const [position, height] of [[0.045, 0.098], [0.305, 0.056], [0.71, 0.079], [0.887, 0.124], [0.93, 0.052]]) {
-        const x = ((position - time * 0.038) % 1 + 1) % 1;
+        const x = ((position - horizonOffset * 0.038) % 1 + 1) % 1;
         drawCactus(ctx, x * w, y + h * (0.033 - depth * 0.032), Math.min(h, w) * height, true);
       }
     }
@@ -221,7 +223,7 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
     const spacing = 0.47;
     const cycle = count * spacing;
     for (let i = 0; i < count; i++) {
-      const z = (i * spacing - time % cycle + cycle) % cycle - 0.52;
+      const z = (i * spacing - travel % cycle + cycle) % cycle - 0.52;
       const scale = 1 / (1 + 0.85 * z);
       const side = i % 2 ? 1 : -1;
       const x = w * (0.7 + (side * (0.25 + i % 3 * 0.025) - 0.41) * scale);
@@ -247,12 +249,12 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
 
   for (let i = 0; i < w / 5; i++) {
     const distance = (i * 0.618 % 1) ** 2;
-    const surface = ((i * 0.618 + time * 0.36) % 1) ** 2;
-    const offset = ((i * 0.371 - time * 0.31) % 1 + 1) % 1;
+    const surface = ((i * 0.618 + travel * 0.36) % 1) ** 2;
+    const offset = ((i * 0.371 - travel * 0.31) % 1 + 1) % 1;
     const x = offset * (1 - depth) + depth * (0.7 + (i * 0.371 % 1 - 0.7) * surface * 2);
     const y = distance * (1 - depth) + surface * depth;
     ctx.fillStyle = winter ? '#96b9df70' : i % 3 ? '#ffd79c54' : '#35173166';
     ctx.fillRect(x * w, top + (h - top) * y, 2 + y * (i % 17), 1 + y * 2);
   }
-  if (summer) oasis(ctx, w, h, time);
+  if (summer) oasis(ctx, w, h, run.time);
 }
