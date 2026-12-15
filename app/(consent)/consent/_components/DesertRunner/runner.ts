@@ -27,7 +27,7 @@ function insideScroller(target: Element) {
 }
 
 // Without a theme, each season picks its own: daylight in Spring and Summer, night otherwise.
-export function mountRunner(canvas: HTMLCanvasElement, theme: Theme | undefined, onStatus: (status: RunStatus) => void) {
+export function mountRunner(canvas: HTMLCanvasElement, theme: Theme | undefined, onStatus: (status: RunStatus) => void, best = 0) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const first = offscreen();
   const second = offscreen();
@@ -117,7 +117,7 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme | undefined,
         if (x - height > w) continue;
         context.fillStyle = '#230f3066';
         context.fillRect(x - height * 0.55, y, height, 2 * pixel * scale);
-        drawCactus(context, x, y, height);
+        drawCactus(context, x, y, height, cactus.firstIndex + count - 1 - j, time);
       }
     }
 
@@ -139,7 +139,9 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme | undefined,
       context.globalAlpha = 0.65 + 0.35 * Math.cos(hit * 30);
     }
     const outline = GAME.outlines[run.stage % GAME.outlines.length];
-    drawDinosaur(context, playerX, floor - lift - size, size, stride, time, outline);
+    best = Math.max(best, run.score);
+    const gear = GAME.achievements.findLast(reward => reward.points <= best);
+    drawDinosaur(context, playerX, floor - lift - size, size, stride, time, outline, gear?.item);
     context.globalAlpha = 1;
     // Snow fades in and out with the winter background.
     const snow = scene.season === 'Winter' ? (oldScene ? fade : 1) : oldScene?.season === 'Winter' ? 1 - fade : 0;
@@ -206,7 +208,7 @@ export function mountRunner(canvas: HTMLCanvasElement, theme: Theme | undefined,
     const ratio = Math.min(window.devicePixelRatio, 2);
     w = canvas.clientWidth;
     h = canvas.clientHeight;
-    pixel = Math.min(w / 170, h * 0.23 / (GAME.doubleJumpHeight + 23), 4.5);
+    pixel = Math.min(w / 170, h * 0.23 / (GAME.doubleJumpHeight + 31), 4.5);
     for (const layer of [{ canvas, ctx }, first, second, third]) {
       layer.canvas.width = Math.round(w * ratio);
       layer.canvas.height = Math.round(h * ratio);

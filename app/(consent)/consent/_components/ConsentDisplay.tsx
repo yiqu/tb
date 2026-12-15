@@ -27,10 +27,14 @@ export default async function ConsentDisplay() {
       { /* Leave the bottom of the December scene clear for the full jump arc. */ }
       <div
         className={ currentMonth === 12 ? `
-          fixed top-1/2 max-h-[64dvh] translate-y-[min(-50%,calc(14dvh-100%))] overflow-y-auto
+          fixed top-1/2 max-h-[64dvh] translate-y-[min(-50%,calc(14dvh+var(--notice-offset,0px)-100%))] overflow-y-auto
           [@media(max-height:590px)]:[&_[data-slot=card]]:gap-2 [@media(max-height:590px)]:[&_[data-slot=card]]:py-3
           [@media(max-height:700px)]:peer-data-[notice=true]:[&>div:first-child]:hidden
           peer-data-[notice=true]:max-h-[calc(64dvh-clamp(4rem,13dvh,8rem))]
+          max-md:peer-data-[notice=true]:max-h-[calc(64dvh+var(--notice-offset,0px)-min(12vw+1.2rem,4.8rem)-clamp(4rem,12dvh,8rem))]
+          max-md:[@media(max-height:800px)]:peer-data-[notice=true]:[&>div:first-child]:hidden
+          max-md:[@media(max-height:740px)]:[&_[data-slot=card]]:gap-2 max-md:[@media(max-height:740px)]:[&_[data-slot=card]]:py-3
+          max-md:[@media(max-height:640px)]:peer-data-[notice=true]:[--notice-offset:7dvh]
           max-[380px]:[&_h3]:text-xl
         ` : 'fixed' }
       >

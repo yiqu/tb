@@ -1,4 +1,5 @@
 import { drawCactus } from './sprites';
+import { drawChristmasRoad } from './christmas';
 import { drawStructures } from './structures';
 import { GAME, type Scene, type Season } from './game.constants';
 import type { Run } from './game';
@@ -246,9 +247,10 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
         tree(ctx, x * w, y + h * (0.04 - depth * 0.04), height, summer);
       }
     } else if (i === 1 && season === 'Fall') {
-      for (const [position, height] of [[0.045, 0.098], [0.305, 0.056], [0.71, 0.079], [0.887, 0.124], [0.93, 0.052]]) {
+      const cacti = [[0.045, 0.098], [0.305, 0.056], [0.71, 0.079], [0.887, 0.124], [0.93, 0.052]];
+      for (const [index, [position, height]] of cacti.entries()) {
         const x = ((position - horizonOffset * 0.038) % 1 + 1) % 1;
-        drawCactus(ctx, x * w, y + h * (0.033 - depth * 0.032), Math.min(h, w) * height, true);
+        drawCactus(ctx, x * w, y + h * (0.033 - depth * 0.032), Math.min(h, w) * height, index, run.time, true);
       }
     }
   }
@@ -305,6 +307,7 @@ export function drawDesert(ctx: CanvasRenderingContext2D, w: number, h: number, 
     ctx.fillStyle = colors.specks[i % 3 ? 0 : 1];
     ctx.fillRect(x * w, top + (h - top) * y, 2 + y * (i % 17), 1 + y * 2);
   }
+  if (season !== 'Space') drawChristmasRoad(ctx, w, h, run, season);
   if (season === 'Space' && depth < 1) {
     ctx.globalAlpha = 1 - depth;
     craters(ctx, w, h, floor, travel);

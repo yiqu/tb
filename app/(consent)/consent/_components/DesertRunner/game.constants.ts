@@ -9,6 +9,12 @@ export const GAME = {
   speedGainFraction: 1 / 7,
   startingSpeed: 0.78,
   maxSpeed: 1.18,
+  // Each big step closes this fraction of the remaining speed and pair bonuses.
+  majorDifficultyEvery: 100,
+  majorGainFraction: 0.27,
+  maxSpeedBonus: 0.9,
+  maxPairChance: 0.78,
+  minimumGapVariation: 0.18,
   firstCactus: { arrival: 1.3, height: 13 },
   // Single cacti with gentler gaps until the runner has this many points.
   openingPoints: 5,
@@ -44,9 +50,19 @@ export const GAME = {
   structureEvery: 8,
   structureChance: 0.4,
   structureRange: 16,
+  // Alternate hats and wreaths at this interval. Every cactus has lights.
+  cactusAccessoryEvery: 2,
+  evergreenEvery: 2.3,
+  pineSprigEvery: 1.1,
   dinosaurChangeEvery: 50,
   shrinkRate: 0.08,
   minimumSize: 0.55,
+  // Lowest to highest single-run score. The highest earned item is worn automatically.
+  achievements: [
+    { points: 200, name: 'Boba tea', item: 'bobaTea' },
+    { points: 500, name: 'Santa hat', item: 'santaHat' },
+    { points: 1000, name: 'Santa suit', item: 'santaSuit' },
+  ],
   outlines: [
     ['#bd8aff', '#6fcaff', '#54ffca', '#dcffad'],
     ['#ff89ba', '#ff935a', '#ffdf75', '#fff5bf'],
@@ -58,3 +74,4 @@ export const GAME = {
 export type Season = (typeof GAME.seasons)[number];
 export type Planet = (typeof GAME.planets)[number];
 export type Scene = Season | 'Space';
+export type Wearable = (typeof GAME.achievements)[number]['item'];

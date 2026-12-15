@@ -1,3 +1,162 @@
+.landmark {
+  position: absolute;
+  pointer-events: none;
+  left: 0;
+  top: 47%;
+  width: calc(50% - 19.8rem);
+  height: 5px;
+  background: repeating-linear-gradient(90deg, #f6cd84 0 9px, transparent 9px 18px) center / 100% 1px no-repeat, #282a40;
+  box-shadow: 0 -1px #9286a3, 0 3px #161a33;
+}
+
+.landmark::after {
+  content: '';
+  position: absolute;
+  inset: 8px 0 auto;
+  height: 19dvh;
+  background: repeating-linear-gradient(90deg, #26243fa6 0 7px, transparent 7px 23%);
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+.landmark svg {
+  position: absolute;
+  width: min(12vw, 43%, 23.4dvh);
+  left: 50%;
+  translate: -50% 0;
+  bottom: 100%;
+  overflow: visible;
+}
+
+.bulb {
+  animation: christmas-lights 1.5s steps(1) infinite;
+  filter: drop-shadow(0 0 1.5px #fff);
+}
+
+.bulb:nth-child(even) { animation-delay: -0.75s; }
+.shine { animation: sign-glint 3.5s ease-in-out infinite; }
+
+@keyframes christmas-lights {
+  50% { opacity: 0.15; filter: none; }
+}
+
+@keyframes sign-glint {
+  0%, 55% { transform: translateX(-12px); }
+  100% { transform: translateX(142px); }
+}
+
+.achievements {
+  pointer-events: none;
+  top: 43%;
+  right: max(0.75rem, (50vw - 44rem) / 2);
+  translate: 0 -50%;
+  width: min(24rem, 50vw - 21.5rem);
+  padding: clamp(0.75rem, 1.4vw, 1.5rem);
+  font-size: clamp(1rem, min(1.5vw, 2.5dvh), 1.5rem);
+}
+
+.trackerTitle {
+  align-items: center;
+  gap: 0.45em;
+  font-size: 1.15em;
+}
+
+.trackerTitle h3,
+.gearName {
+  font-size: inherit;
+  font-weight: 700;
+}
+
+.trackerScore,
+.goal {
+  display: block;
+  font-size: 0.85em;
+  color: #a3f5e1;
+}
+
+.trackerScore { margin-block: 0.4em; }
+.rewards { margin-top: 0.75em; }
+
+.reward {
+  align-items: center;
+  gap: 0.6em;
+  padding-block: min(0.95dvh, 0.7em);
+  border-top: 1px solid #ffffff26;
+}
+
+.reward:last-child { padding-bottom: 0; }
+
+.preview {
+  width: min(4em, 7.9dvh);
+  aspect-ratio: 1;
+}
+
+.preview canvas { width: 100%; }
+
+.reward > svg {
+  margin-left: auto;
+  width: 0.9em;
+  color: #a7b8d2;
+}
+
+.reward[data-unlocked='true'],
+.reward[data-unlocked='true'] > svg {
+  color: #5cffe0;
+}
+
+@media (width < 78rem) {
+  .achievements {
+    padding: 0.65rem;
+    font-size: 1rem;
+  }
+
+  .reward { gap: 0.25em; }
+  .preview { width: min(3rem, 8dvh); }
+}
+
+/* On phones, reserve a compact row across the sky for the sign and gear. */
+@media (width < 72rem), (height < 32rem) {
+  .achievements {
+    top: 0.25rem;
+    right: 0.4rem;
+    translate: none;
+    width: min(69vw, 21rem);
+    padding: 0.35rem 0.5rem;
+  }
+
+  .trackerTitle,
+  .trackerScore,
+  .gearName,
+  .goal span,
+  .reward > svg { display: none; }
+
+  .rewards {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.2rem;
+  }
+
+  .reward { border: 0; padding: 0; }
+  .goal { color: inherit; font-size: clamp(0.75rem, 3.3vw, 1rem); }
+  .preview { width: clamp(1.5rem, 8vw, 2.5rem); }
+}
+
+@media (48rem <= width < 72rem), (height < 32rem) and (width >= 48rem) {
+  .achievements { width: min(26vw, 21rem); }
+  .goal { font-size: 0.75rem; }
+  .preview { width: 3vw; }
+}
+
+@media (width < 59rem) {
+  .landmark {
+    top: min(9dvh, 3.5rem);
+    width: 27vw;
+  }
+
+  .landmark svg { width: min(16.2vw, 7.8dvh); }
+  .landmark::after { height: 6dvh; }
+}
+
+.achievements,
 .stats,
 .prompt,
 .banner,
@@ -54,6 +213,14 @@
   animation: banner-drop 4.5s ease-in-out both;
 }
 
+@media (width < 48rem) {
+  .banner,
+  .prompt {
+    top: min(12vw + 1.2rem, 4.8rem);
+    padding-block: 0.35dvh;
+  }
+}
+
 @keyframes banner-drop {
   0% {
     opacity: 0;
@@ -90,6 +257,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bulb,
+  .shine {
+    animation: none;
+  }
+
   .banner {
     animation-name: banner-fade;
   }
@@ -98,9 +270,9 @@
 .summary {
   left: 1rem;
   top: 50%;
-  translate: 0 -50%;
   width: min(27rem, 50vw - 22rem);
-  max-height: 90dvh;
+  max-height: 47dvh;
+  overflow-y: auto;
   gap: 0.875rem;
   padding: 1.25rem;
   font-size: clamp(1.125rem, 1.45vw, 1.375rem);

@@ -12,6 +12,7 @@ export interface RunStatus {
 }
 
 interface Obstacle {
+  firstIndex: number;
   arrival: number;
   height: number;
   spacing: number;
@@ -32,8 +33,13 @@ function levelAt(score: number) {
   return 1 + Math.floor(score / GAME.difficultyEvery);
 }
 
+function majorGain(score: number) {
+  return 1 - (1 - GAME.majorGainFraction) ** Math.floor(score / GAME.majorDifficultyEvery);
+}
+
 function speedAt(score: number) {
-  return GAME.startingSpeed + (GAME.maxSpeed - GAME.startingSpeed) * (1 - (1 - GAME.speedGainFraction) ** (levelAt(score) - 1));
+  const gradual = (GAME.maxSpeed - GAME.startingSpeed) * (1 - (1 - GAME.speedGainFraction) ** (levelAt(score) - 1));
+  return GAME.startingSpeed + gradual + GAME.maxSpeedBonus * majorGain(score);
 }
 
 export class Run {
@@ -46,7 +52,7 @@ export class Run {
   turn = 0;
   hitAt = -Infinity;
   doubleJumpAt = -Infinity;
-  obstacles: Obstacle[] = [{ ...GAME.firstCactus, spacing: 0, passed: false }];
+  obstacles: Obstacle[] = [{ ...GAME.firstCactus, firstIndex: 0, spacing: 0, passed: false }];
   private jumpedAt = -Infinity;
   private jumpStartHeight = 0;
 
@@ -114,10 +120,13 @@ export class Run {
     const opening = score < GAME.openingPoints;
     const [min, max] = opening ? GAME.openingGap : GAME.gap;
     // Even at higher speeds, allow a full jump and a landing between groups.
-    const landingGap = (GAME.jumpDuration + GAME.landingTime) * speedAt(score);
-    const gap = between([Math.max(min, landingGap), Math.max(max, landingGap)]);
-    const pair = !opening && Math.random() < GAME.pairChance;
+    const speed = speedAt(score);
+    const minimum = Math.max(min, (GAME.jumpDuration + GAME.landingTime) * speed);
+    const gap = between([minimum, Math.max(max, minimum + GAME.minimumGapVariation * speed)]);
+    const pairChance = GAME.pairChance + (GAME.maxPairChance - GAME.pairChance) * majorGain(score);
+    const pair = !opening && Math.random() < pairChance;
     this.obstacles.push({
+      firstIndex: previous.firstIndex + (previous.spacing ? 2 : 1),
       arrival: previous.arrival + gap,
       height: between(pair ? GAME.pairHeight : GAME.cactusHeight),
       spacing: pair ? between(GAME.pairSpacing) : 0,
@@ -149,7 +158,8 @@ export class Run {
     const remaining = next.arrival - this.distance;
     const [min, max] = GAME.collisionWindow;
     // A pair is cleared in one jump and can only cost one life.
-    const overlap = next.spacing / 2 + Math.max(min, Math.min(max, (7 * this.size + next.height * 0.22) * pixelWidth / 0.31));
+    // Cover at least half a frame of travel so fast cacti cannot skip a hit at low frame rates.
+    const overlap = next.spacing / 2 + Math.max(min, travel / 2, Math.min(max, (7 * this.size + next.height * 0.22) * pixelWidth / 0.31));
     if (Math.abs(remaining) <= overlap && this.lift < next.height * GAME.clearanceRatio) {
       // A cactus that was hit is done. It cannot be hit again after resuming.
       next.passed = true;

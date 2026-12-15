@@ -15,6 +15,8 @@ import styles from './DesertRunner.module.css';
 import { mountRunner } from './runner';
 import { Run, type RunStatus } from './game';
 import { useRunnerStore } from './runner.store';
+import Achievements from './Achievements';
+import DinoSign from './DinoSign';
 import SeasonBanner from './SeasonBanner';
 import type { Theme } from './landscape';
 import { GAME, type Scene } from './game.constants';
@@ -42,6 +44,7 @@ function useDesertRunner(theme?: Theme) {
   const canvasRef = useCallback((canvas: HTMLCanvasElement | null) => {
     if (!canvas) return;
     load();
+    const record = useRunnerStore.getState().history.reduce((best, run) => Math.max(best, run.score), 0);
     let season: Scene = GAME.seasons[0];
     const runner = mountRunner(canvas, theme, snapshot => {
       if (snapshot.phase === 'over') finish(snapshot);
@@ -53,7 +56,7 @@ function useDesertRunner(theme?: Theme) {
       // The pause prompt uses the same spot, so the banner gives way to it.
       if (snapshot.phase !== 'running') setMilestone(undefined);
       setStatus(snapshot);
-    });
+    }, record);
     controls.current = runner;
     return runner?.destroy;
   }, [theme, load, finish]);
@@ -148,6 +151,8 @@ export default function DesertRunner({ theme }: DesertRunnerProps) {
       style={ { background: light ? '#a2daf8' : '#070d24' } }
     >
       <canvas ref={ canvasRef } className="block size-full touch-manipulation" aria-label="Desert runner. Jump over the cacti." />
+      <DinoSign />
+      <Achievements best={ Math.max(best, status.score) } />
       { (status.phase === 'running' || stopped) && <RunStats status={ status } points={ points + status.score } /> }
       { stopped && <ResumePrompt status={ status } resume={ resume } /> }
       { milestone && <SeasonBanner key={ milestone.score } season={ milestone.season } score={ milestone.score } onDone={ dismiss } /> }
