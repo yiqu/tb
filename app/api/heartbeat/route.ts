@@ -30,35 +30,26 @@ async function withTimeout(check: Promise<unknown>): Promise<void> {
 }
 
 /**
- * The newest ping, while it is still running. `withTimeout` stops waiting after 5 seconds but cannot
- * cancel the ping, so requests that arrive within those 5 seconds join it instead of starting their own.
- * A ping older than that has already been counted as down and is not joined: the next request starts a
- * fresh one, so a recovery shows even when the old ping never settles. While the database hangs that
- * means one new database command every 5 seconds per server instance, however many requests arrive.
+ * The database check that is running right now, if any. Requests that arrive meanwhile join it and
+ * share its deadline, instead of starting their own ping. The check settles within 5 seconds either
+ * way, so the next request after it starts a fresh ping and a recovery shows even when an old ping
+ * never settles (`withTimeout` stops waiting for a ping but cannot cancel it). While the database hangs
+ * that means one new database command every 5 seconds per server instance, however many requests arrive.
  */
-let pendingDatabasePing: Promise<unknown> | null = null;
-let pendingDatabasePingStartedAt: number = 0;
+let pendingDatabaseCheck: Promise<void> | null = null;
 
 /** The cheapest round trip to MongoDB: no collection is read. */
-function pingDatabase(): Promise<unknown> {
-  const isPendingPingTimedOut: boolean = performance.now() - pendingDatabasePingStartedAt >= SERVICE_CHECK_TIMEOUT_MS;
-  if (pendingDatabasePing === null || isPendingPingTimedOut) {
-    const ping: Promise<unknown> = prisma.$runCommandRaw({ ping: 1 }).finally(() => {
-      // a newer ping may have replaced this one by the time it settles
-      if (pendingDatabasePing === ping) {
-        pendingDatabasePing = null;
-      }
-    });
-    pendingDatabasePing = ping;
-    pendingDatabasePingStartedAt = performance.now();
-  }
-  return pendingDatabasePing;
+function pingDatabase(): Promise<void> {
+  pendingDatabaseCheck ??= withTimeout(prisma.$runCommandRaw({ ping: 1 })).finally(() => {
+    pendingDatabaseCheck = null;
+  });
+  return pendingDatabaseCheck;
 }
 
 async function checkDatabase(): Promise<ApiStatusHeartbeatService> {
   const startedAt: number = performance.now();
   try {
-    await withTimeout(pingDatabase());
+    await pingDatabase();
     return {
       id: 'database',
       name: 'Database',

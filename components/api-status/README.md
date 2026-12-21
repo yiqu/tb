@@ -60,7 +60,7 @@ with the same JSON body both times (`schemas/api-status-heartbeat.schema.ts`):
 whatever services the endpoint reports, so watching another service only takes one more check in the
 route's `services` array. The route here pings MongoDB (`{ ping: 1 }`, no collection is read) and counts
 it as down after 5 seconds, so the heartbeat itself always answers quickly. Requests on the same
-server instance that arrive while a ping is still running share that ping, until it is 5 seconds old.
+server instance that arrive while a ping is still running share that ping and its 5 second limit.
 
 ## How a check becomes a status
 
