@@ -20,7 +20,7 @@ export default function ApiStatusOverallCard({ snapshot }: ApiStatusOverallCardP
     <Card className="w-full min-w-0 gap-4 rounded-md">
       <CardHeader>
         <RowStack className="w-full flex-wrap items-center justify-between gap-2">
-          <ApiStatusOverallLabel status={ snapshot.overall } variant="h4" iconClassName="size-6" />
+          <ApiStatusOverallLabel status={ snapshot.overall } variant="h4" as="h2" iconClassName="size-6" />
           <ApiStatusRecheckButton showLabel />
         </RowStack>
         <ApiStatusLastChecked checkedAt={ snapshot.checkedAt } />
