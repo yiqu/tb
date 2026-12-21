@@ -13,6 +13,7 @@ import FloatingLines from '@/components/reactbits/Backgrounds/FloatingLines/Floa
 import PrismaticBurst from '@/components/reactbits/Backgrounds/PrismaticBurst/PrismaticBurst';
 
 import LogoGrid from './LogoGrid';
+import DesertRunner from './DesertRunner/DesertRunner';
 
 export default function BackgroundThemeSelector({ currentMonth }: { currentMonth: number }) {
   if (currentMonth === 1) {
@@ -187,20 +188,7 @@ export default function BackgroundThemeSelector({ currentMonth }: { currentMonth
     );
   }
   if (currentMonth === 12) {
-    return (
-      <PrismaticBurst
-        animationType="rotate3d"
-        intensity={ 2 }
-        speed={ 0.5 }
-        distort={ 0 }
-        paused={ false }
-        offset={ { x: 0, y: 0 } }
-        hoverDampness={ 0.25 }
-        rayCount={ 0 }
-        mixBlendMode="lighten"
-        colors={ WEST_D_PALETTE }
-      />
-    );
+    return <DesertRunner />;
   }
 
   return <div></div>;
