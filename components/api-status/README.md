@@ -59,8 +59,8 @@ with the same JSON body both times (`schemas/api-status-heartbeat.schema.ts`):
 `status` is `operational` or `outage`, and `responseTimeMs` is `null` when the check failed. The UI lists
 whatever services the endpoint reports, so watching another service only takes one more check in the
 route's `services` array. The route here pings MongoDB (`{ ping: 1 }`, no collection is read) and counts
-it as down after 5 seconds, so the heartbeat itself always answers quickly. Requests that arrive while a
-ping is still running share that ping.
+it as down after 5 seconds, so the heartbeat itself always answers quickly. Requests on the same
+server instance that arrive while a ping is still running share that ping.
 
 ## How a check becomes a status
 
