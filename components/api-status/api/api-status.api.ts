@@ -15,7 +15,7 @@ import type { ApiStatusHeartbeat, ApiStatusHeartbeatService } from '../schemas/a
  * Calls the heartbeat endpoint once and turns the answer into what the UI shows.
  *
  * It never throws: an endpoint that cannot be reached, times out or answers with something else than
- * a heartbeat body IS the result of the check (the API is down), not a failed check.
+ * a 200 or 503 with a heartbeat body IS the result of the check (the API is down), not a failed check.
  */
 export async function fetchApiStatusSnapshot(): Promise<ApiStatusSnapshot> {
   const startedAt: number = performance.now();
@@ -25,7 +25,11 @@ export async function fetchApiStatusSnapshot(): Promise<ApiStatusSnapshot> {
       cache: 'no-store',
       signal: AbortSignal.timeout(API_STATUS_REQUEST_TIMEOUT_MS),
     });
-    // a 503 still carries a heartbeat body: the API answered, a service behind it is down
+    // a 503 still carries a heartbeat body: the API answered, a service behind it is down.
+    // Any other status is not a heartbeat (e.g. a 401 or 500 from something in front of the API).
+    if (response.status !== 200 && response.status !== 503) {
+      throw new Error(`Unexpected heartbeat status ${response.status}`);
+    }
     const heartbeat: ApiStatusHeartbeat = apiStatusHeartbeatSchema.parse(await response.json());
     const responseTimeMs: number = Math.round(performance.now() - startedAt);
 

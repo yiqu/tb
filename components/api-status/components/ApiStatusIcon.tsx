@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 
 import { useApiStatus } from '../hooks/useApiStatus';
@@ -14,7 +15,7 @@ export default function ApiStatusIcon({ className }: ApiStatusIconProps) {
   const { snapshot } = useApiStatus();
 
   if (!snapshot) {
-    return <Skeleton className="size-4 rounded-full" />;
+    return <Skeleton className={ cn('size-4 rounded-full', className) } />;
   }
 
   return <ApiStatusOverallIcon status={ snapshot.overall } className={ className } />;

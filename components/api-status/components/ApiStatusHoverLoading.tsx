@@ -7,7 +7,7 @@ import { API_STATUS_TEXT } from '../constants/api-status.constants';
 /** The hover card while the first check is still running. */
 export default function ApiStatusHoverLoading() {
   return (
-    <ColumnStack className="w-full gap-y-2">
+    <ColumnStack className="w-full gap-y-2" role="status" aria-busy="true" aria-label={ API_STATUS_TEXT.checking }>
       <Typography variant="body1">{ API_STATUS_TEXT.title }</Typography>
       <Skeleton className="h-4 w-full" />
     </ColumnStack>

@@ -29,11 +29,25 @@ async function withTimeout(check: Promise<unknown>): Promise<void> {
   }
 }
 
+/**
+ * The ping that is running right now, if any. `withTimeout` stops waiting after 5 seconds but cannot
+ * cancel the ping, so while the database hangs every heartbeat request joins this one ping instead of
+ * starting its own. That keeps the number of open database commands at one per server instance.
+ */
+let pendingDatabasePing: Promise<unknown> | null = null;
+
 /** The cheapest round trip to MongoDB: no collection is read. */
+function pingDatabase(): Promise<unknown> {
+  pendingDatabasePing ??= prisma.$runCommandRaw({ ping: 1 }).finally(() => {
+    pendingDatabasePing = null;
+  });
+  return pendingDatabasePing;
+}
+
 async function checkDatabase(): Promise<ApiStatusHeartbeatService> {
   const startedAt: number = performance.now();
   try {
-    await withTimeout(prisma.$runCommandRaw({ ping: 1 }));
+    await withTimeout(pingDatabase());
     return {
       id: 'database',
       name: 'Database',

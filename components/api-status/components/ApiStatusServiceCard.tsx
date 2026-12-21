@@ -19,7 +19,9 @@ export default function ApiStatusServiceCard({ service }: ApiStatusServiceCardPr
     <Card className="w-full min-w-0 gap-4 rounded-md">
       <CardHeader>
         <RowStack className="w-full items-center justify-between gap-x-2">
-          <Typography variant="h6">{ service.name }</Typography>
+          <Typography variant="h6" className="min-w-0 break-words">
+            { service.name }
+          </Typography>
           <ApiStatusServiceBadge status={ service.status } />
         </RowStack>
       </CardHeader>

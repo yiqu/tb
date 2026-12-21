@@ -58,6 +58,7 @@ export const API_STATUS_TEXT = {
     outage: 'Down',
   },
   recheck: 'Check now',
+  checking: 'Checking the API status',
   lastChecked: 'Last checked:',
   responseTime: 'Response time',
   noResponseTime: 'No response',

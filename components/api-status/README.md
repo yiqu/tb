@@ -18,8 +18,9 @@ panel is the `/api-status` page (`app/(base)/api-status/page.tsx`) and the endpo
 ## Using it in another project
 
 1. Copy this folder.
-2. Copy `app/api/heartbeat/route.ts`, or point `API_STATUS_HEARTBEAT_URL` at an endpoint that answers
-   with the body below.
+2. Copy `app/api/heartbeat/route.ts` and adapt its checks (here it uses this project's Prisma client from
+   `@/lib/prisma` and `EST_TIME_ZONE` from `@/lib/general.utils`), or point `API_STATUS_HEARTBEAT_URL` at
+   an endpoint that answers with the body below.
 3. Drop in the pieces:
 
 ```tsx
@@ -34,8 +35,9 @@ import ApiStatusButton from '@/components/api-status/components/ApiStatusButton'
 <ApiStatusPanel />
 ```
 
-Everything that can be tuned is in **`constants/api-status.constants.ts`**: the endpoint URL, the page URL,
-the check interval, the request timeout, the time zone and format of "Last checked", every text and the colors.
+Everything the browser side can be tuned with is in **`constants/api-status.constants.ts`**: the endpoint URL,
+the page URL, the check interval, the request timeout, the time zone and format of "Last checked", every text
+and the colors. The server side (which services are checked and their 5 second timeout) is in the route file.
 
 What the folder needs from the project: a TanStack Query `QueryClientProvider` above the components,
 `zod`, `luxon`, `lucide-react`, `next/link`, the shadcn `button`, `badge`, `card`, `hover-card`,
@@ -57,7 +59,8 @@ with the same JSON body both times (`schemas/api-status-heartbeat.schema.ts`):
 `status` is `operational` or `outage`, and `responseTimeMs` is `null` when the check failed. The UI lists
 whatever services the endpoint reports, so watching another service only takes one more check in the
 route's `services` array. The route here pings MongoDB (`{ ping: 1 }`, no collection is read) and counts
-it as down after 5 seconds, so the heartbeat itself always answers quickly.
+it as down after 5 seconds, so the heartbeat itself always answers quickly. Requests that arrive while a
+ping is still running share that ping.
 
 ## How a check becomes a status
 
@@ -67,7 +70,7 @@ it as down after 5 seconds, so the heartbeat itself always answers quickly.
 | --- | --- | --- |
 | A heartbeat body, every service operational | All Systems Operational | API, then the reported services |
 | A heartbeat body, a service is down (the 503) | Partial Outage | API (up), then the reported services |
-| No answer, a timeout (10 s) or any other body | API Unreachable | API (down) |
+| No answer, a timeout (10 s), a status other than 200 or 503, or any other body | API Unreachable | API (down) |
 
 The API row is added by the browser: its response time is the round trip of the heartbeat request.
 
