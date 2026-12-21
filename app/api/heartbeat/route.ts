@@ -30,17 +30,28 @@ async function withTimeout(check: Promise<unknown>): Promise<void> {
 }
 
 /**
- * The ping that is running right now, if any. `withTimeout` stops waiting after 5 seconds but cannot
- * cancel the ping, so while the database hangs every heartbeat request joins this one ping instead of
- * starting its own. That keeps the number of open database commands at one per server instance.
+ * The newest ping, while it is still running. `withTimeout` stops waiting after 5 seconds but cannot
+ * cancel the ping, so requests that arrive within those 5 seconds join it instead of starting their own.
+ * A ping older than that has already been counted as down and is not joined: the next request starts a
+ * fresh one, so a recovery shows even when the old ping never settles. While the database hangs that
+ * means one new database command every 5 seconds per server instance, however many requests arrive.
  */
 let pendingDatabasePing: Promise<unknown> | null = null;
+let pendingDatabasePingStartedAt: number = 0;
 
 /** The cheapest round trip to MongoDB: no collection is read. */
 function pingDatabase(): Promise<unknown> {
-  pendingDatabasePing ??= prisma.$runCommandRaw({ ping: 1 }).finally(() => {
-    pendingDatabasePing = null;
-  });
+  const isPendingPingTimedOut: boolean = performance.now() - pendingDatabasePingStartedAt >= SERVICE_CHECK_TIMEOUT_MS;
+  if (pendingDatabasePing === null || isPendingPingTimedOut) {
+    const ping: Promise<unknown> = prisma.$runCommandRaw({ ping: 1 }).finally(() => {
+      // a newer ping may have replaced this one by the time it settles
+      if (pendingDatabasePing === ping) {
+        pendingDatabasePing = null;
+      }
+    });
+    pendingDatabasePing = ping;
+    pendingDatabasePingStartedAt = performance.now();
+  }
   return pendingDatabasePing;
 }
 
