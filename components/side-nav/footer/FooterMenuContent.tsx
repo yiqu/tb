@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Info, Brush, Shield, Activity, Settings, UserRound, ScrollText } from 'lucide-react';
 
 import Link from '@/shared/components/Link';
+import Typography from '@/components/typography/Typography';
 import { DropdownMenuItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/custom/dropdown-menu';
 
 import FooterAvatarLogo from './FooterAvatarLogo';
@@ -65,7 +66,7 @@ export default function FooterMenuContent() {
         <DropdownMenuItem asChild className="cursor-pointer">
           <Link href={ `/api-status` }>
             <Activity />
-            API Status
+            <Typography as="span">API Status</Typography>
           </Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>

@@ -8,7 +8,10 @@ import { API_STATUS_SERVICE_STATUS } from '@/components/api-status/constants/api
 
 import type { ApiStatusHeartbeat, ApiStatusHeartbeatService } from '@/components/api-status/schemas/api-status-heartbeat.schema';
 
-/** A service that has not answered by then counts as down, so the heartbeat itself always answers quickly. */
+/**
+ * A service that has not answered by then counts as down, so the heartbeat itself always answers quickly.
+ * Keep it below the browser's `API_STATUS_REQUEST_TIMEOUT_MS` (10 seconds), see the note there.
+ */
 const SERVICE_CHECK_TIMEOUT_MS = 5 * 1000;
 
 /** Rejects when `check` takes longer than `SERVICE_CHECK_TIMEOUT_MS`. */

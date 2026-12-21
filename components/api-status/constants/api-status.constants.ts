@@ -15,7 +15,12 @@ export const API_STATUS_QUERY_KEY = ['api-status-heartbeat'] as const;
 /** How often the heartbeat is checked again while the tab is in view. */
 export const API_STATUS_REFRESH_INTERVAL_MS = 60 * 1000;
 
-/** A heartbeat that takes longer than this counts as unreachable. */
+/**
+ * A heartbeat that takes longer than this counts as unreachable.
+ * Keep it above the endpoint's own service timeout (`SERVICE_CHECK_TIMEOUT_MS` in app/api/heartbeat/route.ts,
+ * 5 seconds): otherwise the browser gives up first and a slow database shows as "API Unreachable"
+ * instead of "Partial Outage".
+ */
 export const API_STATUS_REQUEST_TIMEOUT_MS = 10 * 1000;
 
 /** The time zone "Last checked" is shown in. */
