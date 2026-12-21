@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Info, Brush, Shield, Settings, UserRound, ScrollText, Presentation } from 'lucide-react';
+import { Info, Brush, Shield, Activity, Settings, UserRound, ScrollText } from 'lucide-react';
 
 import Link from '@/shared/components/Link';
 import { DropdownMenuItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/custom/dropdown-menu';
@@ -61,6 +61,13 @@ export default function FooterMenuContent() {
             Page Information
           </Link>
         </DropdownMenuItem>
+
+        <DropdownMenuItem asChild className="cursor-pointer">
+          <Link href={ `/api-status` }>
+            <Activity />
+            API Status
+          </Link>
+        </DropdownMenuItem>
       </DropdownMenuGroup>
 
       <DropdownMenuGroup>
@@ -68,12 +75,6 @@ export default function FooterMenuContent() {
           <Link href={ `/login` }>
             <Shield />
             Admin Panel
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className="cursor-pointer">
-          <Link href={ `/welcome` }>
-            <Presentation />
-            Welcome Page
           </Link>
         </DropdownMenuItem>
       </DropdownMenuGroup>

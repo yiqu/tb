@@ -1,8 +1,10 @@
-interface ApiStatusPageProps {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}
+import ApiStatusPanel from '@/components/api-status/components/ApiStatusPanel';
+import LayoutPageContentWrapper from '@/components/layout/LayoutPageContentWrapper';
 
-export default async function ApiStatusPage({}: ApiStatusPageProps) {
-  return <div className="flex w-full flex-col"></div>;
+export default function ApiStatusPage() {
+  return (
+    <LayoutPageContentWrapper>
+      <ApiStatusPanel />
+    </LayoutPageContentWrapper>
+  );
 }
