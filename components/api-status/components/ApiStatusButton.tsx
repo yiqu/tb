@@ -27,7 +27,7 @@ export default function ApiStatusButton({ href = API_STATUS_PAGE_URL, popoverCla
           <ApiStatusIcon />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className={ cn('min-w-80', popoverClassName) } align="end">
+      <PopoverContent className={ cn('min-w-80', popoverClassName) } align="end" aria-label={ API_STATUS_TEXT.title }>
         <ColumnStack className="w-full gap-y-3">
           <ApiStatusPopoverContent />
           <ApiStatusPageLink href={ href } />
