@@ -13,7 +13,7 @@ export default function AppShellSkeleton() {
         className={ `
           hidden w-[var(--shell-sidenav-width,16rem)] shrink-0 flex-col gap-y-3 border-r border-sidebar-border bg-sidebar p-2
           in-data-[shell-sidenav=collapsed]:w-12
-          md:flex
+          sm:flex
         ` }
       >
         <Skeleton className="h-10 w-full" />
@@ -27,7 +27,7 @@ export default function AppShellSkeleton() {
         <header className="flex h-12 shrink-0 items-center justify-between gap-2 px-4">
           <Skeleton className="h-6 w-40" />
           <div className="flex items-center gap-x-2">
-            { Array.from({ length: 5 }, (_, index: number) => (
+            { Array.from({ length: 4 }, (_, index: number) => (
               <Skeleton key={ index } className="size-7" />
             )) }
           </div>

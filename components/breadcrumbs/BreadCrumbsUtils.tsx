@@ -4,6 +4,7 @@ import {
   Brush,
   Search,
   Shield,
+  Activity,
   Settings,
   Calendar,
   UserRound,
@@ -63,6 +64,9 @@ export function BreadcrumbSegmentIcon({ path }: { path: string; params: Params; 
   }
   if (path === 'yearly') {
     return <CalendarRange size={ 14 } />;
+  }
+  if (path === 'api-status') {
+    return <Activity size={ 14 } />;
   }
   return <Link size={ 14 } />;
 }
@@ -198,6 +202,18 @@ export function BreadcrumbSegmentTitle({ path, isLast, paths }: { path: string; 
         }) }
       >
         <BreadcrumbSegmentDisplay isLast={ isLast } path={ 'Yearly Bills' } />
+      </Typography>
+    );
+  }
+
+  if (path === 'api-status') {
+    return (
+      <Typography
+        className={ cn({
+          'text-muted-foreground': isLast,
+        }) }
+      >
+        <BreadcrumbSegmentDisplay isLast={ isLast } path={ 'API Status' } />
       </Typography>
     );
   }

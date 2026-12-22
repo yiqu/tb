@@ -173,7 +173,17 @@ function Sidebar({
     );
   }
 
+  // Below the `sm` breakpoint (`MOBILE_BREAKPOINT` in hooks/use-mobile.ts) the sidebar is a drawer.
+  // The `sm:` classes in this file must stay on that same breakpoint, or the toggle stops working in between.
   if (isMobile) {
+    // Following a link in the drawer closes it, so the new page is not left behind the overlay.
+    // React events bubble through portals, so this also covers links in the drawer's dropdown menus.
+    const handleDrawerClick = (event: React.MouseEvent<HTMLDivElement>) => {
+      if (event.target instanceof Element && event.target.closest('a[href]')) {
+        setOpenMobile(false);
+      }
+    };
+
     return (
       <Sheet open={ openMobile } onOpenChange={ setOpenMobile } { ...props }>
         <SheetContent
@@ -195,7 +205,9 @@ function Sidebar({
             <SheetTitle>Sidebar</SheetTitle>
             <SheetDescription>Displays the mobile sidebar.</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{ children }</div>
+          <div className="flex h-full w-full flex-col" onClick={ handleDrawerClick }>
+            { children }
+          </div>
         </SheetContent>
       </Sheet>
     );
@@ -205,7 +217,7 @@ function Sidebar({
     <div
       className="
         group peer hidden text-sidebar-foreground
-        md:block
+        sm:block
       "
       data-state={ state }
       data-collapsible={ state === 'collapsed' ? collapsible : '' }
@@ -233,7 +245,7 @@ function Sidebar({
           `
             fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear
             group-data-[resizing=true]/sidebar-wrapper:transition-none
-            md:flex
+            sm:flex
           `,
           side === 'left' ?
             `
@@ -346,9 +358,9 @@ function SidebarInset({ className, ...props }: React.ComponentProps<'main'>) {
       className={ cn(
         'relative flex w-full flex-1 flex-col bg-background',
         `
-          md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl
-          md:peer-data-[variant=inset]:shadow-sm
-          md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2
+          sm:peer-data-[variant=inset]:m-2 sm:peer-data-[variant=inset]:ml-0 sm:peer-data-[variant=inset]:rounded-xl
+          sm:peer-data-[variant=inset]:shadow-sm
+          sm:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2
         `,
         className,
       ) }
@@ -442,7 +454,7 @@ function SidebarGroupAction({ className, asChild = false, ...props }: React.Comp
         // Increases the hit area of the button on mobile.
         `
           after:absolute after:-inset-2
-          md:after:hidden
+          sm:after:hidden
         `,
         'group-data-[collapsible=icon]:hidden',
         className,
@@ -577,7 +589,7 @@ function SidebarMenuAction({
         // Increases the hit area of the button on mobile.
         `
           after:absolute after:-inset-2
-          md:after:hidden
+          sm:after:hidden
         `,
         'peer-data-[size=sm]/menu-button:top-1',
         'peer-data-[size=default]/menu-button:top-1.5',
@@ -589,7 +601,7 @@ function SidebarMenuAction({
             group-hover/menu-item:opacity-100
             peer-data-[active=true]/menu-button:text-sidebar-accent-foreground
             data-[state=open]:opacity-100
-            md:opacity-0
+            sm:opacity-0
           `,
         className,
       ) }
