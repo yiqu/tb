@@ -21,7 +21,7 @@ interface UseApiStatusResult {
  * The live API status. It checks the heartbeat endpoint when first used and then again every
  * `API_STATUS_REFRESH_INTERVAL_MS` while the tab is in view.
  *
- * Every component that calls this shares one TanStack query, so the top nav button, its hover card
+ * Every component that calls this shares one TanStack query, so the top nav button, its popover
  * and the status page always show the same check and only one request is made for all of them.
  * No retries: a failed request is itself the answer (see `fetchApiStatusSnapshot`).
  * The snapshot stays `undefined` until hydration is over (see `useApiStatusIsHydrated`).

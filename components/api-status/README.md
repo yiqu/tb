@@ -3,8 +3,8 @@
 A drop-in "is the API up?" feature. It checks a heartbeat endpoint and shows the result in three places
 that always agree, because they share one TanStack query:
 
-- `<ApiStatusButton />`: an icon button (green check, amber warning or red cloud). Hovering it opens a
-  summary with every service, its response time and a recheck button. Clicking it goes to the status page.
+- `<ApiStatusButton />`: an icon button (green check, amber warning or red cloud). Clicking it opens a
+  popover with every service, its response time, a recheck button and a link to the status page.
 - `<ApiStatusPanel />`: the content of the status page. An overall card ("All Systems Operational",
   "Partial Outage" or "API Unreachable", when it was last checked, a "Check now" button) and one card per service.
 - `<ApiStatusIcon />`: only the live icon, for anywhere else.
@@ -29,7 +29,7 @@ import ApiStatusButton from '@/components/api-status/components/ApiStatusButton'
 
 // in a header
 <ApiStatusButton />
-<ApiStatusButton href="/status" hoverCardClassName="z-60" />
+<ApiStatusButton href="/status" popoverClassName="z-60" />
 
 // on the status page
 <ApiStatusPanel />
@@ -40,7 +40,7 @@ the page URL, the check interval, the request timeout, the time zone and format 
 and the colors. The server side (which services are checked and their 5 second timeout) is in the route file.
 
 What the folder needs from the project: a TanStack Query `QueryClientProvider` above the components,
-`zod`, `luxon`, `lucide-react`, `next/link`, the shadcn `button`, `badge`, `card`, `hover-card`,
+`zod`, `luxon`, `lucide-react`, `next/link`, `radix-ui`, the shadcn `button`, `badge`, `card`, `popover`,
 `separator` and `skeleton` components with `cn` from `@/lib/utils`, and this project's `Typography`,
 `RowStack` and `ColumnStack`.
 

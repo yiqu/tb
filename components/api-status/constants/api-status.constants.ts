@@ -6,10 +6,10 @@
 /** `GET`: the heartbeat endpoint that is checked. In this project it is `app/api/heartbeat/route.ts`. */
 export const API_STATUS_HEARTBEAT_URL = '/api/heartbeat';
 
-/** Where the top nav button links to. */
+/** The status page. The top nav button's popover links to it. */
 export const API_STATUS_PAGE_URL = '/api-status';
 
-/** TanStack Query key. The button, the hover card and the page share it, so they show the same check. */
+/** TanStack Query key. The button, its popover and the page share it, so they show the same check. */
 export const API_STATUS_QUERY_KEY = ['api-status-heartbeat'] as const;
 
 /** How often the heartbeat is checked again while the tab is in view. */
@@ -65,6 +65,7 @@ export const API_STATUS_TEXT = {
   endpoint: 'Endpoint',
   interval: 'Checked every',
   services: 'Services',
+  viewPage: 'View status page',
 } as const;
 
 /** Text colors per state. Plain Tailwind palette colors, so they work in any project. */

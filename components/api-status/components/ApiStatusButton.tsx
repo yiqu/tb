@@ -1,37 +1,38 @@
-import Link from 'next/link';
-
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
+import ColumnStack from '@/shared/components/ColumnStack';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 import ApiStatusIcon from './ApiStatusIcon';
-import ApiStatusHoverContent from './ApiStatusHoverContent';
+import ApiStatusPageLink from './ApiStatusPageLink';
+import ApiStatusPopoverContent from './ApiStatusPopoverContent';
 import { API_STATUS_TEXT, API_STATUS_PAGE_URL } from '../constants/api-status.constants';
 
 interface ApiStatusButtonProps {
-  /** Where a click goes. Defaults to `API_STATUS_PAGE_URL`. */
+  /** Where the "View status page" link in the popover goes. Defaults to `API_STATUS_PAGE_URL`. */
   href?: string;
-  /** For the hover card, e.g. a z-index class when the host stacks its header above popovers. */
-  hoverCardClassName?: string;
+  /** For the popover, e.g. a z-index class when the host stacks its header above popovers. */
+  popoverClassName?: string;
 }
 
 /**
- * The entry point of the feature: an icon button that shows the live API status, opens a summary
- * on hover and links to the status page.
+ * The entry point of the feature: an icon button that shows the live API status. Clicking it opens a
+ * popover with the summary and a link to the status page.
  */
-export default function ApiStatusButton({ href = API_STATUS_PAGE_URL, hoverCardClassName }: ApiStatusButtonProps) {
+export default function ApiStatusButton({ href = API_STATUS_PAGE_URL, popoverClassName }: ApiStatusButtonProps) {
   return (
-    <HoverCard openDelay={ 220 }>
-      <HoverCardTrigger asChild>
-        <Button variant="outline" size="icon" asChild>
-          <Link href={ href } aria-label={ API_STATUS_TEXT.title }>
-            <ApiStatusIcon />
-          </Link>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="outline" size="icon" aria-label={ API_STATUS_TEXT.title }>
+          <ApiStatusIcon />
         </Button>
-      </HoverCardTrigger>
-      <HoverCardContent className={ cn('min-w-80', hoverCardClassName) } align="end">
-        <ApiStatusHoverContent />
-      </HoverCardContent>
-    </HoverCard>
+      </PopoverTrigger>
+      <PopoverContent className={ cn('min-w-80', popoverClassName) } align="end">
+        <ColumnStack className="w-full gap-y-3">
+          <ApiStatusPopoverContent />
+          <ApiStatusPageLink href={ href } />
+        </ColumnStack>
+      </PopoverContent>
+    </Popover>
   );
 }

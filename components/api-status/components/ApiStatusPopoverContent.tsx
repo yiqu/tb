@@ -7,18 +7,18 @@ import ColumnStack from '@/shared/components/ColumnStack';
 import { useApiStatus } from '../hooks/useApiStatus';
 import ApiStatusServiceRow from './ApiStatusServiceRow';
 import ApiStatusLastChecked from './ApiStatusLastChecked';
-import ApiStatusHoverLoading from './ApiStatusHoverLoading';
+import ApiStatusPopoverLoading from './ApiStatusPopoverLoading';
 import ApiStatusOverallLabel from './ApiStatusOverallLabel';
 import ApiStatusRecheckButton from './ApiStatusRecheckButton';
 
 import type { ApiStatusService } from '../models/api-status.models';
 
-/** The summary in the top nav button's hover card: the overall state, every service and a recheck button. */
-export default function ApiStatusHoverContent() {
+/** The summary in the top nav button's popover: the overall state, every service and a recheck button. */
+export default function ApiStatusPopoverContent() {
   const { snapshot } = useApiStatus();
 
   if (!snapshot) {
-    return <ApiStatusHoverLoading />;
+    return <ApiStatusPopoverLoading />;
   }
 
   return (
